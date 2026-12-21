@@ -1,5 +1,89 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const skillGroups = [
+  {
+    dir: 'programming_languages/',
+    open: true,
+    items: [
+      { name: 'Python', ctx: 'multi-agent sim, ML/PyTorch, trajectory & SLAM tooling' },
+      { name: 'C++17', ctx: 'real-time ROS 2 flight nodes, ESKF, SE(3) control, embedded' },
+      { name: 'MATLAB', ctx: 'control systems, orbital mechanics, dynamics modeling' },
+      { name: 'Java / C#', ctx: 'academic coursework, Unity game development' },
+    ],
+  },
+  {
+    dir: 'robotics_and_autonomy/',
+    open: true,
+    items: [
+      { name: 'ROS 2 Humble', ctx: 'deterministic C++ flight graphs, Fast DDS, sensor drivers' },
+      { name: 'Gazebo Harmonic & SITL', ctx: 'lockstep Betaflight SITL, sim-to-real validation' },
+      { name: 'TensorRT & OpenCV', ctx: 'FP16/INT8 onboard Jetson perception at 30+ fps' },
+      { name: 'State Estimation & SLAM', ctx: '15-state ESKF, OOSM rewind, monocular Gate SLAM' },
+      { name: 'Geometric & Safety Control', ctx: 'HOCBFs, SE(3)/SO(3) tracking, min-snap trajectories' },
+    ],
+  },
+  {
+    dir: 'frameworks_and_tools/',
+    open: false,
+    items: [
+      { name: 'NVIDIA Jetson Orin NX', ctx: 'JetPack, Argus/GStreamer, onboard 25W edge deployment' },
+      { name: 'PyTorch', ctx: 'neural network modeling, thermal deflection & vision' },
+      { name: 'Simulink', ctx: 'controls, dynamics modeling' },
+      { name: 'LaTeX', ctx: 'journal papers, DoD SBIR/STTR proposals' },
+      { name: 'Git & Linux', ctx: 'Ubuntu, CI workflows, CLI, system administration' },
+      { name: 'LabVIEW & Arduino', ctx: 'DAQ, test automation, sensor integration' },
+      { name: 'KiCad', ctx: 'schematic capture, PCB layout' },
+    ],
+  },
+  {
+    dir: 'uas_and_fpv/',
+    open: false,
+    items: [
+      { name: 'Autonomous Drone Racing', ctx: '2026 AI Grand Prix (5th overall), Sulimo stack' },
+      { name: 'Flight Controllers', ctx: 'Betaflight 4.4.3 (MSP/RATE), PX4, ArduPilot, Pixhawk' },
+      { name: 'Multirotors & Fixed-Wing', ctx: 'airframe build, PID/rate tuning, competitive FPV racing' },
+      { name: 'Ground Stations & Electronics', ctx: 'QGroundControl, Mission Planner, ESC/stack soldering' },
+    ],
+  },
+  {
+    dir: 'cad_and_simulation/',
+    open: false,
+    items: [
+      { name: 'SolidWorks & NX', ctx: 'mechanism design, structural assemblies, FEA' },
+      { name: 'COMSOL', ctx: 'multiphysics & thermal/structural simulation' },
+      { name: 'Fusion 360 & STK', ctx: 'rapid prototyping, orbital mission analysis' },
+    ],
+  },
+  {
+    dir: 'electronics_and_rf/',
+    open: false,
+    items: [
+      { name: 'Circuit & PCB Design', ctx: 'schematic capture, routing, embedded I2C/UART' },
+      { name: 'RF & Antennas', ctx: 'deployable antenna mechanisms, signal propagation' },
+    ],
+  },
+  {
+    dir: 'manufacturing_and_testing/',
+    open: false,
+    items: [
+      { name: 'Machining & Fabrication', ctx: '3-axis CNC mill, lathe, waterjet, laser cutter, MIG/TIG' },
+      { name: 'Additive Manufacturing', ctx: 'FDM, SLS, SLA/Resin, DMLS, Wire Arc AM (WAAM)' },
+      { name: 'Metrology & GD&T', ctx: 'ASME Y14.5 drawings, CMM, calipers, micrometers' },
+      { name: 'MIL-Spec & Lab Testing', ctx: 'DOE, strain gauges, thermocouples, shock & vibration' },
+    ],
+  },
+  {
+    dir: 'domains/',
+    open: false,
+    items: [
+      { name: 'Multi-Agent Control', ctx: 'safety-critical coordination & resource allocation' },
+      { name: 'Orbital Mechanics & Space', ctx: 'deployable trusses, lunar ISRU, reentry trajectories' },
+      { name: 'Aerodynamics & Propulsion', ctx: 'fluid mechanics, quadcopter propulsion SysID' },
+      { name: 'Mechanical Design', ctx: 'submersible UUV robotics, shock/vibration damping' },
+    ],
+  },
+];
 ---
 
 <BaseLayout title="About | Johnathan (Jack) Corbin">
@@ -15,9 +99,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </div>
           <div class="id-badge-info">
             <div class="id-row"><span class="id-key">name</span><span class="id-sep">:</span><span>Johnathan (Jack) Corbin</span></div>
-            <div class="id-row"><span class="id-key">role</span><span class="id-sep">:</span><span>PhD Student</span></div>
-            <div class="id-row"><span class="id-key">dept</span><span class="id-sep">:</span><span>Aerospace Engineering</span></div>
+            <div class="id-row"><span class="id-key">role</span><span class="id-sep">:</span><span>Robotics PhD Student</span></div>
+            <div class="id-row"><span class="id-key">dept</span><span class="id-sep">:</span><span>Daniel Guggenheim School of Aerospace Engineering</span></div>
             <div class="id-row"><span class="id-key">inst</span><span class="id-sep">:</span><span>Georgia Institute of Technology</span></div>
+            <div class="id-row"><span class="id-key">team</span><span class="id-sep">:</span><span><a href="/ai-grand-prix">AI of Sauron (AI Grand Prix — 5th Overall)</a></span></div>
             <div class="id-row"><span class="id-key">status</span><span class="id-sep">:</span><span class="text-amber">ACTIVE</span></div>
           </div>
         </div>
@@ -29,15 +114,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="panel">
         <p>
           I'm a Robotics PhD student at the Georgia Institute of Technology in the Daniel
-          Guggenheim School of Aerospace Engineering, where my research focuses on multi-agent
-          control and UAS deployment.
+          Guggenheim School of Aerospace Engineering, where my research focuses on
+          <strong>multi-agent safety-critical control</strong>, <strong>Control Barrier Functions</strong>,
+          and <strong>high-speed autonomous aerial robotics</strong>.
+        </p>
+        <p>
+          Most recently, I competed with Georgia Tech team <strong>AI of Sauron</strong> in the
+          inaugural <strong>2026 AI Grand Prix</strong> — placing <strong>5th overall</strong> worldwide
+          out of 3,000+ teams and open-sourcing our ROS 2 C++ autonomous drone racing stack,
+          <a href="/ai-grand-prix#sulimo">Sulimo</a>.
         </p>
         <p>
           Before Georgia Tech, I spent three years as a Senior Engineer at Physical Sciences,
-          Inc. (PSI), working on deployable space structures, antennas, and robotic systems
-          for defense and space applications. I hold a BS in Aeronautical Engineering from
-          Rensselaer Polytechnic Institute, where I conducted research in wire arc additive
-          manufacturing and autonomous industrial systems.
+          Inc. (PSI), building deployable space structures, submersible UUV robotic antennas, and
+          shock/vibration damping systems for DoD and space applications. I hold an MS in Aerospace
+          Engineering from Georgia Tech and a BS in Aeronautical Engineering (Cum Laude) from
+          Rensselaer Polytechnic Institute.
         </p>
       </div>
     </section>
@@ -46,17 +138,27 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <h2>$ cat education.log</h2>
       <div class="panel">
         <div class="timeline-entry">
-          <span class="text-amber">PhD Robotics</span> — Georgia Institute of Technology
-          <span class="text-dim">| 2023 – Present</span>
-          <p class="timeline-desc">Qualifying exam passed March 2025.</p>
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">PhD Robotics</span>
+            <span class="text-dim">2023 – Present</span>
+          </div>
+          <div class="timeline-org">Georgia Institute of Technology · Aerospace Engineering</div>
+          <p class="timeline-desc">Qualifying exam passed March 2025. Multi-agent safety-critical control and autonomous aerial systems.</p>
         </div>
         <div class="timeline-entry">
-          <span class="text-amber">MS Aerospace Engineering</span> — Georgia Institute of Technology
-          <span class="text-dim">| Expected August 2026</span>
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">MS Aerospace Engineering</span>
+            <span class="text-dim">August 2026</span>
+          </div>
+          <div class="timeline-org">Georgia Institute of Technology</div>
         </div>
         <div class="timeline-entry">
-          <span class="text-amber">BS Aeronautical Engineering</span> — Rensselaer Polytechnic Institute
-          <span class="text-dim">| 2016 – 2020</span>
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">BS Aeronautical Engineering</span>
+            <span class="text-dim">2016 – 2020</span>
+          </div>
+          <div class="timeline-org">Rensselaer Polytechnic Institute · Cum Laude (3.67/4.0 GPA)</div>
+          <p class="timeline-desc">Dean's Honor List. Research in wire arc additive manufacturing and Mars lander mission design.</p>
         </div>
       </div>
     </section>
@@ -65,193 +167,206 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <h2>$ cat experience.log</h2>
       <div class="panel">
         <div class="timeline-entry">
-          <span class="text-amber">Senior Engineer</span> — Physical Sciences, Inc. (PSI)
-          <span class="text-dim">| 2020 – 2023</span>
-          <p class="timeline-desc">Deployable technologies R&D: antennas, space structures, robotic systems, shock/vibration damping. SBIR/STTR proposals for DoD.</p>
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">Senior Engineer</span>
+            <span class="text-dim">2020 – 2023</span>
+          </div>
+          <div class="timeline-org">Physical Sciences, Inc. (PSI) · Andover, MA</div>
+          <p class="timeline-desc">
+            Deployable Technologies R&amp;D: antennas, large-scale space structures, submersible UUV robotic systems (1000 m depth),
+            ballistic shock absorbers, and PyTorch thermal-deflection neural networks. Authored DoD SBIR/STTR proposals and technical reports.
+          </p>
         </div>
         <div class="timeline-entry">
-          <span class="text-amber">Undergraduate Research Assistant</span> — Manufacturing Innovation Center, RPI
-          <span class="text-dim">| 2017 – 2020</span>
-          <p class="timeline-desc">Autonomous industrial systems: wind turbine assembly, robotic welding, wire arc additive manufacturing.</p>
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">Undergraduate Research Assistant</span>
+            <span class="text-dim">2017 – 2020</span>
+          </div>
+          <div class="timeline-org">Manufacturing Innovation Center (MIC), RPI · Troy, NY</div>
+          <p class="timeline-desc">
+            Autonomous industrial systems: led wire arc additive manufacturing (WAAM) research using industrial robot arms
+            (published in JMNM), plus wind turbine assembly, robotic welding, and autonomous environmental monitoring boats.
+          </p>
         </div>
       </div>
     </section>
 
     <section class="section">
-      <h2>$ tree skills/ --info</h2>
-      <div class="panel skill-tree">
-        <p class="tree-hint">Click a directory to expand or collapse its contents.</p>
-        <div class="tree-root">skills/</div>
-
-        <details class="tree-category" open>
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">programming_languages/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Python</span><span class="tree-leader"></span><span class="tree-context">multi-agent sim, data analysis</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">MATLAB</span><span class="tree-leader"></span><span class="tree-context">control systems, orbital mechanics</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">C++</span><span class="tree-leader"></span><span class="tree-context">embedded systems, ROS nodes</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Java</span><span class="tree-leader"></span><span class="tree-context">academic coursework</span></div>
+      <h2>$ cat competitions_and_leadership.log</h2>
+      <div class="panel">
+        <div class="timeline-entry">
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">Team AI of Sauron — 2026 AI Grand Prix Finalist</span>
+            <span class="text-dim">2026</span>
           </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">frameworks/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">ROS</span><span class="tree-leader"></span><span class="tree-context">multi-robot coordination</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Gazebo</span><span class="tree-leader"></span><span class="tree-context">robotics simulation</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">OpenCV</span><span class="tree-leader"></span><span class="tree-context">computer vision</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Simulink</span><span class="tree-leader"></span><span class="tree-context">controls, dynamics modeling</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">LaTeX</span><span class="tree-leader"></span><span class="tree-context">publications, proposals</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Arduino</span><span class="tree-leader"></span><span class="tree-context">sensor integration</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Git</span><span class="tree-leader"></span><span class="tree-context">version control</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Linux</span><span class="tree-leader"></span><span class="tree-context">Ubuntu, CLI, system admin</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">LabVIEW</span><span class="tree-leader"></span><span class="tree-context">test automation, DAQ</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">KiCad</span><span class="tree-leader"></span><span class="tree-context">PCB layout, schematic capture</span></div>
+          <div class="timeline-org">5th Place Overall (23.92 s, 20/20 gates) · <a href="/ai-grand-prix">Details &amp; Sulimo →</a></div>
+          <p class="timeline-desc">Co-developed and open-sourced the Sulimo ROS 2 C++ autonomous drone racing stack; placed 7th/3,000+ in virtual qualifiers, 4th in Costa Mesa physical qualifiers, and 5th at Arsenal-1 Finals in Ohio.</p>
+        </div>
+        <div class="timeline-entry">
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">DRXC — Graduate Advisor</span>
+            <span class="text-dim">Georgia Tech</span>
           </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">electronics/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Circuit Design</span><span class="tree-leader"></span><span class="tree-context">schematic capture, analysis</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">PCB Design</span><span class="tree-leader"></span><span class="tree-context">layout, routing</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">RF Theory</span><span class="tree-leader"></span><span class="tree-context">antennas, signal propagation</span></div>
+          <p class="timeline-desc">Co-founded the DRXC club and mentored 20–30 undergraduates through analysis, manufacturing, and flight testing of an autonomous VTOL vehicle for Vertical Flight Society competition.</p>
+        </div>
+        <div class="timeline-entry">
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">RPI Rock Raiders — Team Captain</span>
+            <span class="text-dim">RPI</span>
           </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">cad_simulation/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">NX</span><span class="tree-leader"></span><span class="tree-context">structural analysis</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Solidworks</span><span class="tree-leader"></span><span class="tree-context">mechanism design</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">COMSOL</span><span class="tree-leader"></span><span class="tree-context">multiphysics sim</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Fusion 360</span><span class="tree-leader"></span><span class="tree-context">rapid prototyping</span></div>
+          <p class="timeline-desc">Led a 20-student team through mechanical design of an autonomous mock Mars rover for IGVC and the University Rover Challenge.</p>
+        </div>
+        <div class="timeline-entry">
+          <div class="timeline-head">
+            <span class="text-amber timeline-role">RPI Drone Club — Co-Founder &amp; Manufacturing Officer</span>
+            <span class="text-dim">2018 – 2020</span>
           </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">traditional_manufacturing/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">CNC Milling</span><span class="tree-leader"></span><span class="tree-context">3-axis, fixture design</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Lathe</span><span class="tree-leader"></span><span class="tree-context">manual & CNC turning</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Waterjet</span><span class="tree-leader"></span><span class="tree-context">abrasive cutting</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Laser Cutter</span><span class="tree-leader"></span><span class="tree-context">sheet stock, engraving</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Bandsaw</span><span class="tree-leader"></span><span class="tree-context">rough stock prep</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Drill Press</span><span class="tree-leader"></span><span class="tree-context">precision hole-making</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Welding</span><span class="tree-leader"></span><span class="tree-context">MIG, TIG</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Hand Tools</span><span class="tree-leader"></span><span class="tree-context">deburring, tapping, layout</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">additive_manufacturing/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">FDM / 3D Printing</span><span class="tree-leader"></span><span class="tree-context">PLA, PETG, ABS</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">SLS</span><span class="tree-leader"></span><span class="tree-context">selective laser sintering</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">SLA / Resin</span><span class="tree-leader"></span><span class="tree-context">stereolithography, DLP</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Metal Printing</span><span class="tree-leader"></span><span class="tree-context">DMLS, wire arc AM</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Post-Processing</span><span class="tree-leader"></span><span class="tree-context">support removal, curing, finishing</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">metrology_inspection/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">GD&T</span><span class="tree-leader"></span><span class="tree-context">geometric dimensioning & tolerancing</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Engineering Drawings</span><span class="tree-leader"></span><span class="tree-context">ASME Y14.5, detail & assembly</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Metrology</span><span class="tree-leader"></span><span class="tree-context">calipers, micrometers, CMM</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">testing/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Experiment Design</span><span class="tree-leader"></span><span class="tree-context">DOE, test planning</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Instrumentation</span><span class="tree-leader"></span><span class="tree-context">strain gauges, thermocouples, laser distance</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">MIL-Spec Testing</span><span class="tree-leader"></span><span class="tree-context">shock, vibration, environmental</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Rapid Prototyping</span><span class="tree-leader"></span><span class="tree-context">concept-to-test iteration</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">ai_ml/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Search Algorithms</span><span class="tree-leader"></span><span class="tree-context">A*, Dijkstra's, minimax</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Machine Learning</span><span class="tree-leader"></span><span class="tree-context">supervised, unsupervised, reinforcement learning</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">uas/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">FPV Racing</span><span class="tree-leader"></span><span class="tree-context">competitive drone racing</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Multirotors</span><span class="tree-leader"></span><span class="tree-context">build, tune, fly</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Fixed-Wing</span><span class="tree-leader"></span><span class="tree-context">build & fly RC aircraft</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Flight Controllers</span><span class="tree-leader"></span><span class="tree-context">Betaflight, PX4, ArduPilot, Pixhawk</span></div>
-            <div class="tree-item"><span class="tree-branch">│   ├── </span><span class="tree-file">Ground Stations</span><span class="tree-leader"></span><span class="tree-context">QGroundControl, Mission Planner</span></div>
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Soldering</span><span class="tree-leader"></span><span class="tree-context">ESCs, flight stacks, electronics assembly</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">├── </span><span class="tree-dir">game_dev/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">│   └── </span><span class="tree-file">Unity</span><span class="tree-leader"></span><span class="tree-context">video game design</span></div>
-          </div>
-        </details>
-
-        <details class="tree-category">
-          <summary><span class="tree-branch">└── </span><span class="tree-dir">domains/</span></summary>
-          <div class="tree-children">
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Mechanical Design</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Orbital Mechanics</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Fluid Mechanics</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Aerodynamics</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Controls</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Propulsion Systems</span></div>
-            <div class="tree-item"><span class="tree-branch">    ├── </span><span class="tree-file">Robotics</span></div>
-            <div class="tree-item"><span class="tree-branch">    └── </span><span class="tree-file">Microcontrollers</span></div>
-          </div>
-        </details>
+          <p class="timeline-desc">Co-founded the club to teach drone design, fabrication, and FPV racing; qualified for CDRA national drone racing championships in 2018 and 2019.</p>
+        </div>
       </div>
     </section>
 
+    <section class="section">
+      <div class="skills-head">
+        <h2>$ tree skills/ --info</h2>
+        <div class="tree-controls">
+          <button type="button" class="copy-btn" id="expand-all">[expand all]</button>
+          <button type="button" class="copy-btn" id="collapse-all">[collapse all]</button>
+        </div>
+      </div>
+      <div class="panel skill-tree" id="skill-tree">
+        <p class="tree-hint">Click any directory to expand or collapse its contents.</p>
+        <div class="tree-root">skills/</div>
+
+        {skillGroups.map((group, gIdx) => {
+          const isLastGroup = gIdx === skillGroups.length - 1;
+          return (
+            <details class="tree-category" open={group.open}>
+              <summary>
+                <span class="tree-branch">{isLastGroup ? '└── ' : '├── '}</span>
+                <span class="tree-dir">{group.dir}</span>
+                <span class="tree-count text-muted">({group.items.length})</span>
+              </summary>
+              <div class="tree-children">
+                {group.items.map((item, iIdx) => {
+                  const isLastItem = iIdx === group.items.length - 1;
+                  return (
+                    <div class="tree-item">
+                      <span class="tree-branch">{isLastGroup ? '    ' : '│   '}{isLastItem ? '└── ' : '├── '}</span>
+                      <span class="tree-file">{item.name}</span>
+                      <span class="tree-leader" aria-hidden="true"></span>
+                      <span class="tree-context">{item.ctx}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </section>
 
     <section class="section">
       <h2>$ download</h2>
-      <p>
-        <a href="/JohnathanCorbin-Resume.pdf" class="cv-link">[ Download CV (PDF) ]</a>
-      </p>
+      <div class="panel cv-panel">
+        <p class="text-dim" style="font-size: 0.85rem;">
+          View or download my full curriculum vitae / resume in PDF format.
+        </p>
+        <div class="cv-actions">
+          <a href="/JohnathanCorbin-Resume.pdf" target="_blank" rel="noopener" class="btn btn-amber">[ Open CV / Resume (PDF) ↗ ]</a>
+          <a href="/JohnathanCorbin-Resume.pdf" download class="btn">[ Download PDF ↓ ]</a>
+        </div>
+      </div>
     </section>
   </div>
 </BaseLayout>
 
+<script>
+  const tree = document.getElementById('skill-tree');
+  const expandBtn = document.getElementById('expand-all');
+  const collapseBtn = document.getElementById('collapse-all');
+
+  expandBtn?.addEventListener('click', () => {
+    tree?.querySelectorAll('details').forEach(d => { d.open = true; });
+  });
+
+  collapseBtn?.addEventListener('click', () => {
+    tree?.querySelectorAll('details').forEach(d => { d.open = false; });
+  });
+</script>
+
 <style>
   .timeline-entry {
-    padding: 0.6rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.08);
-    font-size: 0.9rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
+    font-size: 0.88rem;
+  }
+
+  .timeline-entry:first-child {
+    padding-top: 0.15rem;
   }
 
   .timeline-entry:last-child {
     border-bottom: none;
+    padding-bottom: 0.15rem;
+  }
+
+  .timeline-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+  }
+
+  .timeline-role {
+    font-weight: 700;
+  }
+
+  .timeline-org {
+    font-size: 0.84rem;
+    color: var(--text);
+    margin-top: 0.15rem;
   }
 
   .timeline-desc {
     font-size: 0.8rem;
     color: var(--text-dim);
-    margin-top: 0.3rem;
+    margin-top: 0.35rem;
     margin-bottom: 0;
   }
 
-  /* ── Option B: Interactive Tree ── */
+  /* Responsive Interactive Skill Tree */
+  .skills-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .skills-head h2 {
+    margin-bottom: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .tree-controls {
+    display: flex;
+    gap: 0.45rem;
+  }
+
   .skill-tree {
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-size: 0.84rem;
+    line-height: 1.65;
   }
 
   .tree-hint {
     color: var(--text-dim);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     margin: 0 0 0.75rem 0;
     font-style: italic;
   }
@@ -262,14 +377,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     margin-bottom: 0.25rem;
   }
 
-  .tree-category {
-    margin: 0;
-  }
-
   .tree-category summary {
     cursor: pointer;
     list-style: none;
-    white-space: pre;
+    display: flex;
+    align-items: baseline;
+    gap: 0.15rem;
+    padding: 0.12rem 0;
   }
 
   .tree-category summary::-webkit-details-marker {
@@ -281,65 +395,63 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-weight: 700;
   }
 
+  .tree-count {
+    font-size: 0.74rem;
+    margin-left: 0.35rem;
+  }
+
   .tree-category summary .tree-dir::before {
     content: '▸ ';
-    font-size: 0.7em;
+    font-size: 0.72em;
   }
 
   .tree-category[open] summary .tree-dir::before {
     content: '▾ ';
-    font-size: 0.7em;
-  }
-
-  .tree-children {
-    white-space: pre;
+    font-size: 0.72em;
   }
 
   .tree-branch {
     color: var(--primary);
     user-select: none;
+    white-space: pre;
+    flex-shrink: 0;
+  }
+
+  .tree-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.12rem 0;
   }
 
   .tree-file {
     color: var(--text);
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .tree-leader {
-    display: inline;
-  }
-
-  .tree-leader::after {
-    content: ' ·················· ';
-    color: var(--text-dim);
-    font-size: 0.75em;
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 1px dotted rgba(var(--primary-rgb), 0.28);
+    transform: translateY(-3px);
   }
 
   .tree-context {
     color: var(--text-dim);
-    font-size: 0.8em;
+    font-size: 0.78rem;
     font-style: italic;
+    text-align: right;
   }
 
-  .tree-item {
-    white-space: pre;
-  }
-
-  .cv-link {
-    font-size: 1rem;
-    text-shadow: var(--glow-md);
-  }
-
-  .id-badge {
-    overflow: hidden;
-  }
-
+  /* ID Badge */
   .id-badge-header {
     color: var(--amber);
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     letter-spacing: 0.1em;
     margin-bottom: 1rem;
-    text-shadow: 0 0 8px rgba(255, 176, 0, 0.4);
+    text-shadow: var(--glow-amber);
   }
 
   .id-badge-body {
@@ -353,52 +465,77 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .id-badge-photo img {
-    width: 140px;
+    width: 145px;
     height: 175px;
     object-fit: cover;
     border: 2px solid var(--green);
+    border-radius: 4px;
     display: block;
-    box-shadow: 0 0 12px rgba(var(--primary-rgb), 0.15);
+    box-shadow: 0 0 14px rgba(var(--primary-rgb), 0.18);
   }
 
   .id-badge-info {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    font-size: 0.9rem;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    min-width: 0;
   }
 
   .id-row {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.55rem;
     align-items: baseline;
   }
 
   .id-key {
     color: var(--amber);
     font-weight: 700;
-    min-width: 55px;
+    min-width: 60px;
     text-align: right;
+    flex-shrink: 0;
   }
 
   .id-sep {
     color: var(--text-dim);
   }
 
+  .cv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.9rem;
+  }
+
   @media (max-width: 768px) {
     .id-badge-body {
       flex-direction: column;
       align-items: center;
-      text-align: center;
+    }
+
+    .id-badge-info {
+      width: 100%;
     }
 
     .id-key {
       text-align: left;
+      min-width: 56px;
     }
 
-    .id-row {
-      justify-content: center;
+    .tree-item {
+      flex-wrap: wrap;
+      row-gap: 0.05rem;
+    }
+
+    .tree-leader {
+      display: none;
+    }
+
+    .tree-context {
+      width: 100%;
+      padding-left: 2.6rem;
+      text-align: left;
+      margin-bottom: 0.25rem;
     }
   }
 </style>
-

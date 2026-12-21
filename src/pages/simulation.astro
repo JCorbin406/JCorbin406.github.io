@@ -2,14 +2,25 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Simulation | Jack Corbin" hideParticles={true}>
-  <div class="page-container">
-    <h1 class="page-title">// simulation</h1>
-    <p class="text-dim intro">
-      Control Barrier Functions (CBFs) enforce safety constraints by solving a QP that minimally
-      modifies each agent's nominal velocity to satisfy ḣ + α·h ≥ 0. Move your cursor
-      (or touch) to be the obstacle.
-    </p>
+<BaseLayout
+  title="CBF-QP Simulation | Johnathan (Jack) Corbin"
+  description="Interactive Control Barrier Function (CBF-QP) multi-agent safety simulation with live velocity projection vectors, pairwise collision avoidance, and interactive obstacles."
+  hideParticles={true}
+>
+  <div class="page-container wide">
+    <div class="sim-header">
+      <div>
+        <h1 class="page-title">// cbf_qp_simulation</h1>
+        <p class="text-dim intro">
+          <strong>Control Barrier Functions (CBFs)</strong> guarantee safety by solving a
+          minimum-norm Quadratic Program (QP) that minimally adjusts each agent's nominal velocity
+          <code>u_nom</code> to satisfy <code>ḣ + α·h ≥ 0</code>.
+          Move your cursor (or touch) to become an obstacle — <strong>click inside the canvas</strong>
+          to pin or remove static obstacles and watch agents glow <span class="text-amber">amber</span>
+          when the safety filter intervenes.
+        </p>
+      </div>
+    </div>
 
     <div class="terminal-window">
       <div class="terminal-titlebar">
@@ -18,10 +29,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <span class="dot dot-yellow"></span>
           <span class="dot dot-green"></span>
         </span>
-        <span class="terminal-title">jack@corbin:~$ ./cbf_sim</span>
+        <span class="terminal-title">jack@corbin:~$ ./cbf_sim --qp --interactive</span>
+        <div class="telemetry-strip" aria-live="polite">
+          <span class="tele-item">active_qp: <strong id="stat-interventions" class="text-amber">0</strong></span>
+          <span class="tele-sep">|</span>
+          <span class="tele-item">h_min: <strong id="stat-hmin">∞</strong></span>
+          <span class="tele-sep">|</span>
+          <span class="tele-item">pinned: <strong id="stat-pinned">0</strong></span>
+          <span class="tele-sep hide-sm">|</span>
+          <span class="tele-item hide-sm">fps: <strong id="stat-fps">60</strong></span>
+        </div>
       </div>
       <div class="terminal-body" id="terminal-body">
         <canvas id="sim-canvas"></canvas>
+        <div class="canvas-legend">
+          <span><i class="leg-dot primary"></i> nominal (u* = u_nom)</span>
+          <span><i class="leg-dot amber"></i> CBF active (φ &lt; 0)</span>
+          <span class="hide-sm">click canvas to pin/remove obstacle</span>
+        </div>
       </div>
     </div>
 
@@ -29,104 +54,109 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="controls-grid">
         <div class="slider-row">
           <label class="slider-label" for="sl-agents"># agents</label>
-          <input type="range" id="sl-agents" min="5" max="100" value="30" step="1" />
-          <span class="slider-value" id="sv-agents">30</span>
+          <input type="range" id="sl-agents" min="5" max="90" value="32" step="1" />
+          <span class="slider-value" id="sv-agents">32</span>
         </div>
         <div class="slider-row">
           <label class="slider-label" for="sl-speed"># nominal_speed</label>
-          <input type="range" id="sl-speed" min="0.25" max="3.0" value="1.125" step="0.125" />
-          <span class="slider-value" id="sv-speed">1.125</span>
+          <input type="range" id="sl-speed" min="0.25" max="3.0" value="1.25" step="0.125" />
+          <span class="slider-value" id="sv-speed">1.250</span>
         </div>
         <div class="slider-row">
           <label class="slider-label" for="sl-radius"># obstacle_radius</label>
-          <input type="range" id="sl-radius" min="30" max="200" value="100" step="5" />
-          <span class="slider-value" id="sv-radius">100</span>
+          <input type="range" id="sl-radius" min="30" max="180" value="95" step="5" />
+          <span class="slider-value" id="sv-radius">95</span>
         </div>
         <div class="slider-row">
           <label class="slider-label" for="sl-alpha"># alpha (CBF gain)</label>
-          <input type="range" id="sl-alpha" min="0.1" max="10.0" value="2.0" step="0.1" />
+          <input type="range" id="sl-alpha" min="0.2" max="10.0" value="2.0" step="0.1" />
           <span class="slider-value" id="sv-alpha">2.0</span>
         </div>
       </div>
-      <button class="reset-btn" id="reset-btn">[reset]</button>
+
+      <div class="controls-actions">
+        <div class="toggles-group">
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-vectors" checked />
+            <span>velocity_vectors (u_nom → u*)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-pairwise" checked />
+            <span>pairwise_agent_cbf</span>
+          </label>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" class="ctrl-btn" id="pause-btn">[pause]</button>
+          <button type="button" class="ctrl-btn" id="clear-obs-btn">[clear_obstacles]</button>
+          <button type="button" class="ctrl-btn" id="reset-btn">[reset]</button>
+        </div>
+      </div>
     </div>
 
     <div class="math-section">
-      <h2 class="section-title">// formulation</h2>
+      <h2 class="section-title">// mathematical_formulation</h2>
 
-      <div class="math-block">
-        <h3 class="math-heading">System model</h3>
-        <p class="math-text">
-          Each agent is a single-integrator: <span class="math">ẋ = u</span>, where
-          <span class="math">x ∈ ℝ²</span> is position and <span class="math">u ∈ ℝ²</span>
-          is the control (velocity) input we choose each timestep.
-        </p>
-      </div>
-
-      <div class="math-block">
-        <h3 class="math-heading">Barrier function</h3>
-        <p class="math-text">
-          Given a circular obstacle at <span class="math">o</span> with safe radius
-          <span class="math">r</span>, define the barrier function:
-        </p>
-        <div class="math-display">h(x) = ‖x − o‖ − r</div>
-        <p class="math-text">
-          The set <span class="math">&#123;x : h(x) ≥ 0&#125;</span> is the safe region.
-          When <span class="math">h &gt; 0</span> the agent is outside the obstacle;
-          <span class="math">h = 0</span> is the boundary; <span class="math">h &lt; 0</span>
-          means violation.
-        </p>
-      </div>
-
-      <div class="math-block">
-        <h3 class="math-heading">CBF condition</h3>
-        <p class="math-text">
-          To keep the system safe, we require the barrier to satisfy:
-        </p>
-        <div class="math-display">ḣ(x, u) + α · h(x) ≥ 0</div>
-        <p class="math-text">
-          Expanding the time derivative: <span class="math">ḣ = ∇h · u</span>, where the
-          gradient <span class="math">∇h = (x − o) / ‖x − o‖</span> is the unit normal
-          pointing away from the obstacle. The parameter <span class="math">α &gt; 0</span>
-          controls how permissive the barrier is &mdash; larger α allows agents to cut closer
-          before deflecting, while smaller α forces earlier, more conservative avoidance.
-        </p>
-      </div>
-
-      <div class="math-block">
-        <h3 class="math-heading">Quadratic program</h3>
-        <p class="math-text">
-          Each agent has a nominal (desired) velocity <span class="math">u_nom</span> from
-          its wander behavior. We find the closest safe velocity by solving:
-        </p>
-        <div class="math-display">
-          min<sub>u</sub> ‖u − u_nom‖²<br/>
-          s.t. ∇h · u + α · h(x) ≥ 0
+      <div class="math-grid">
+        <div class="math-block">
+          <h3 class="math-heading">1. System Model</h3>
+          <p class="math-text">
+            Each agent is modeled as a planar single-integrator: <span class="math">ẋ = u</span>, where
+            <span class="math">x ∈ ℝ²</span> is position and <span class="math">u ∈ ℝ²</span>
+            is the commanded velocity chosen at each timestep.
+          </p>
         </div>
-        <p class="math-text">
-          This is a QP with a single linear constraint on a quadratic cost. If the nominal
-          input already satisfies the constraint, it passes through unchanged. Otherwise,
-          the solution projects onto the constraint boundary.
-        </p>
+
+        <div class="math-block">
+          <h3 class="math-heading">2. Barrier Function</h3>
+          <p class="math-text">
+            For an obstacle at <span class="math">o</span> with safe radius <span class="math">r</span>,
+            the Control Barrier Function defines the safe set <span class="math">&#123;x : h(x) ≥ 0&#125;</span>:
+          </p>
+          <div class="math-display">h(x) = ‖x − o‖ − r</div>
+        </div>
+
+        <div class="math-block">
+          <h3 class="math-heading">3. CBF Safety Condition</h3>
+          <p class="math-text">
+            Forward invariance of the safe set is enforced whenever the control satisfies:
+          </p>
+          <div class="math-display">ḣ(x, u) + α · h(x) ≥ 0</div>
+          <p class="math-text">
+            Here <span class="math">ḣ = ∇h · u</span> with unit normal
+            <span class="math">∇h = (x − o) / ‖x − o‖</span>. Larger <span class="math">α</span>
+            allows agents to skim closer to the boundary before deflecting; smaller
+            <span class="math">α</span> produces earlier, more conservative braking.
+          </p>
+        </div>
+
+        <div class="math-block">
+          <h3 class="math-heading">4. Minimum-Norm QP &amp; Closed Form</h3>
+          <p class="math-text">
+            Given nominal wander velocity <span class="math">u_nom</span>, we project onto the safe half-space:
+          </p>
+          <div class="math-display">
+            u* = argmin<sub>u</sub> ‖u − u_nom‖² &nbsp; s.t. &nbsp; ∇h · u + α · h(x) ≥ 0
+          </div>
+          <p class="math-text">
+            With <span class="math">φ = ∇h · u_nom + α · h(x)</span>: if <span class="math">φ ≥ 0</span>,
+            <span class="math">u* = u_nom</span>; otherwise the exact KKT projection is
+            <span class="math">u* = u_nom − φ · ∇h</span> (shown by the <span class="text-amber">amber</span> deflection vectors above).
+          </p>
+        </div>
       </div>
 
-      <div class="math-block">
-        <h3 class="math-heading">Closed-form solution</h3>
-        <p class="math-text">
-          Let <span class="math">a = ∇h</span> (unit normal) and
-          <span class="math">b = α · h(x)</span>. Evaluate the constraint at the nominal:
+      <div class="research-callout panel">
+        <h3><span class="text-amber">▸</span> Beyond Single-Agent Barriers</h3>
+        <p class="text-dim">
+          In my PhD research at Georgia Tech, we extend this framework to <strong>High-Order CBFs (HOCBFs)</strong>
+          for multi-agent teams with private preferences — using a Progressive Second Price (PSP) auction
+          to allocate corrective control effort fairly without revealing private agent valuations.
         </p>
-        <div class="math-display">φ = a · u_nom + b</div>
-        <p class="math-text">If <span class="math">φ ≥ 0</span>, the nominal is safe and
-          <span class="math">u* = u_nom</span>. Otherwise, the optimal Lagrange multiplier
-          is <span class="math">λ = −φ / (a · a) = −φ</span> (since
-          <span class="math">‖a‖ = 1</span>), giving:
-        </p>
-        <div class="math-display">u* = u_nom − φ · ∇h</div>
-        <p class="math-text">
-          This is the minimum-norm correction &mdash; the agent deviates from its desired
-          path only as much as needed to stay safe.
-        </p>
+        <div class="callout-links">
+          <a href="/research" class="btn">[ Research Overview → ]</a>
+          <a href="/publications" class="btn btn-ghost">[ Read IEEE RA-L / arXiv Preprint ]</a>
+        </div>
       </div>
     </div>
   </div>
@@ -137,11 +167,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const ctx = canvas.getContext('2d')!;
   const terminalBody = document.getElementById('terminal-body')!;
 
-  // --- Parameters (mutable) ---
+  const statInterventions = document.getElementById('stat-interventions')!;
+  const statHmin = document.getElementById('stat-hmin')!;
+  const statPinned = document.getElementById('stat-pinned')!;
+  const statFps = document.getElementById('stat-fps')!;
+
+  const chkVectors = document.getElementById('chk-vectors') as HTMLInputElement;
+  const chkPairwise = document.getElementById('chk-pairwise') as HTMLInputElement;
+  const pauseBtn = document.getElementById('pause-btn')!;
+  const clearObsBtn = document.getElementById('clear-obs-btn')!;
+  const resetBtn = document.getElementById('reset-btn')!;
+
+  // --- Parameters ---
   const DEFAULTS = {
-    agents: 30,
-    speed: 1.125,
-    radius: 100,
+    agents: 32,
+    speed: 1.25,
+    radius: 95,
     alpha: 2.0,
   };
 
@@ -149,15 +190,28 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   let nominalSpeed = DEFAULTS.speed;
   let obstacleRadius = DEFAULTS.radius;
   let alpha = DEFAULTS.alpha;
-  const SAFETY_MARGIN = 20;
-  const CONNECTION_DIST = 120;
+  let showVectors = true;
+  let pairwiseCbf = true;
+  let paused = false;
+
+  const SAFETY_MARGIN = 18;
+  const AGENT_SAFE_DIST = 26;
+  const CONNECTION_DIST = 115;
+
+  interface StaticObstacle {
+    x: number;
+    y: number;
+    r: number;
+  }
+
+  let staticObstacles: StaticObstacle[] = [];
 
   // --- Slider bindings ---
-  const sliders: Record<string, { input: HTMLInputElement; display: HTMLElement; key: keyof typeof DEFAULTS }> = {
-    agents:   { input: document.getElementById('sl-agents') as HTMLInputElement, display: document.getElementById('sv-agents')!, key: 'agents' },
-    speed:    { input: document.getElementById('sl-speed') as HTMLInputElement, display: document.getElementById('sv-speed')!, key: 'speed' },
-    radius:   { input: document.getElementById('sl-radius') as HTMLInputElement, display: document.getElementById('sv-radius')!, key: 'radius' },
-    alpha:    { input: document.getElementById('sl-alpha') as HTMLInputElement, display: document.getElementById('sv-alpha')!, key: 'alpha' },
+  const sliders = {
+    agents: { input: document.getElementById('sl-agents') as HTMLInputElement, display: document.getElementById('sv-agents')! },
+    speed:  { input: document.getElementById('sl-speed') as HTMLInputElement,  display: document.getElementById('sv-speed')! },
+    radius: { input: document.getElementById('sl-radius') as HTMLInputElement, display: document.getElementById('sv-radius')! },
+    alpha:  { input: document.getElementById('sl-alpha') as HTMLInputElement,  display: document.getElementById('sv-alpha')! },
   };
 
   function syncFromSliders() {
@@ -171,11 +225,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     sliders.radius.display.textContent = String(obstacleRadius);
     sliders.alpha.display.textContent = alpha.toFixed(1);
 
-    // Incremental agent add/remove
     if (newCount > numAgents) {
-      for (let i = numAgents; i < newCount; i++) {
-        agents.push(createAgent());
-      }
+      for (let i = numAgents; i < newCount; i++) agents.push(createAgent());
     } else if (newCount < numAgents) {
       agents.length = newCount;
     }
@@ -186,24 +237,50 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     s.input.addEventListener('input', syncFromSliders);
   }
 
-  document.getElementById('reset-btn')!.addEventListener('click', () => {
+  chkVectors.addEventListener('change', () => { showVectors = chkVectors.checked; });
+  chkPairwise.addEventListener('change', () => { pairwiseCbf = chkPairwise.checked; });
+
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? '[play]' : '[pause]';
+  });
+
+  clearObsBtn.addEventListener('click', () => {
+    staticObstacles = [];
+    statPinned.textContent = '0';
+  });
+
+  resetBtn.addEventListener('click', () => {
     sliders.agents.input.value = String(DEFAULTS.agents);
     sliders.speed.input.value = String(DEFAULTS.speed);
     sliders.radius.input.value = String(DEFAULTS.radius);
     sliders.alpha.input.value = String(DEFAULTS.alpha);
+    staticObstacles = [];
+    statPinned.textContent = '0';
+    paused = false;
+    pauseBtn.textContent = '[pause]';
+    chkVectors.checked = true;
+    chkPairwise.checked = true;
+    showVectors = true;
+    pairwiseCbf = true;
     syncFromSliders();
+    initAgents();
   });
 
   // --- Theme ---
-  let primaryColor = '';
-  let primaryRgb = '';
-  let bgColor = '';
+  let primaryColor = '#00ff41';
+  let primaryRgb = '0, 255, 65';
+  let amberColor = '#ffb000';
+  let amberRgb = '255, 176, 0';
+  let bgColor = '#080b09';
 
   function readThemeColors() {
     const s = getComputedStyle(document.documentElement);
-    primaryColor = s.getPropertyValue('--primary').trim();
-    primaryRgb = s.getPropertyValue('--primary-rgb').trim();
-    bgColor = s.getPropertyValue('--bg').trim();
+    primaryColor = s.getPropertyValue('--primary').trim() || '#00ff41';
+    primaryRgb = s.getPropertyValue('--primary-rgb').trim() || '0, 255, 65';
+    amberColor = s.getPropertyValue('--amber').trim() || '#ffb000';
+    amberRgb = s.getPropertyValue('--amber-rgb').trim() || '255, 176, 0';
+    bgColor = s.getPropertyValue('--bg').trim() || '#080b09';
   }
   readThemeColors();
   window.addEventListener('themechange', readThemeColors);
@@ -211,14 +288,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   // --- Canvas sizing ---
   let cw = 0;
   let ch = 0;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   function resizeCanvas() {
     const rect = terminalBody.getBoundingClientRect();
     cw = rect.width;
     ch = rect.height;
-    canvas.width = cw * dpr;
-    canvas.height = ch * dpr;
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -226,7 +303,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   ro.observe(terminalBody);
   resizeCanvas();
 
-  // --- Mouse / touch ---
+  // --- Mouse / touch & obstacle pinning ---
   let mouseX = -9999;
   let mouseY = -9999;
   let virtualAngle = 0;
@@ -242,6 +319,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   canvas.addEventListener('mouseleave', () => {
     mouseX = -9999;
     mouseY = -9999;
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // If clicking inside an existing pinned obstacle, remove it
+    const existingIdx = staticObstacles.findIndex(o => Math.hypot(o.x - x, o.y - y) <= o.r);
+    if (existingIdx !== -1) {
+      staticObstacles.splice(existingIdx, 1);
+    } else {
+      staticObstacles.push({ x, y, r: Math.max(32, obstacleRadius * 0.58) });
+      if (staticObstacles.length > 8) staticObstacles.shift();
+    }
+    statPinned.textContent = String(staticObstacles.length);
   });
 
   canvas.addEventListener('touchstart', (e) => {
@@ -272,7 +365,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     y: number;
     vx: number;
     vy: number;
+    unomX: number;
+    unomY: number;
     targetAngle: number;
+    intervened: boolean;
+    heat: number;
   }
 
   let agents: Agent[] = [];
@@ -282,73 +379,145 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     return {
       x: Math.random() * (cw || 600),
       y: Math.random() * (ch || 400),
-      vx: Math.cos(angle) * 0.5,
-      vy: Math.sin(angle) * 0.5,
+      vx: Math.cos(angle) * 0.6,
+      vy: Math.sin(angle) * 0.6,
+      unomX: Math.cos(angle) * 0.6,
+      unomY: Math.sin(angle) * 0.6,
       targetAngle: angle,
+      intervened: false,
+      heat: 0,
     };
   }
 
   function initAgents() {
     agents = [];
-    for (let i = 0; i < numAgents; i++) {
-      agents.push(createAgent());
-    }
+    for (let i = 0; i < numAgents; i++) agents.push(createAgent());
   }
 
-  function getObstacle(): [number, number] {
+  function getPrimaryObstacle(): [number, number] {
     if (isMobile && !hasTouch) {
-      virtualAngle += 0.005;
-      const cx = cw / 2 + Math.cos(virtualAngle) * cw * 0.2;
-      const cy = ch / 2 + Math.sin(virtualAngle * 0.7) * ch * 0.15;
+      virtualAngle += 0.006;
+      const cx = cw / 2 + Math.cos(virtualAngle) * cw * 0.24;
+      const cy = ch / 2 + Math.sin(virtualAngle * 0.7) * ch * 0.18;
       return [cx, cy];
     }
     return [mouseX, mouseY];
   }
 
-  // --- Simulation loop ---
   let obstacleX = -9999;
   let obstacleY = -9999;
+  let frameInterventions = 0;
+  let frameHmin = Infinity;
+
+  function applyCircleCBF(
+    x: number,
+    y: number,
+    ux: number,
+    uy: number,
+    ox: number,
+    oy: number,
+    rSafe: number
+  ): { ux: number; uy: number; intervened: boolean; h: number } {
+    const dx = x - ox;
+    const dy = y - oy;
+    const dist = Math.hypot(dx, dy);
+    const h = dist - rSafe;
+
+    if (dist > 0.001 && dist < rSafe * 3) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const phi = ux * nx + uy * ny + (alpha / rSafe) * h;
+
+      if (phi < 0) {
+        return {
+          ux: ux - phi * nx,
+          uy: uy - phi * ny,
+          intervened: true,
+          h,
+        };
+      }
+    }
+    return { ux, uy, intervened: false, h };
+  }
 
   function update() {
-    const rSafe = obstacleRadius + SAFETY_MARGIN;
-    const [ox, oy] = getObstacle();
+    const rSafePrimary = obstacleRadius + SAFETY_MARGIN;
+    const [ox, oy] = getPrimaryObstacle();
     obstacleX = ox;
     obstacleY = oy;
 
-    for (const agent of agents) {
-      // 1. Compute nominal control (wander behavior)
-      agent.targetAngle += (Math.random() - 0.5) * 0.3;
-      let ux = agent.vx + Math.cos(agent.targetAngle) * 0.05;
-      let uy = agent.vy + Math.sin(agent.targetAngle) * 0.05;
+    frameInterventions = 0;
+    frameHmin = Infinity;
 
-      // Clamp nominal to desired speed
-      const uNomSpeed = Math.sqrt(ux * ux + uy * uy);
-      if (uNomSpeed > nominalSpeed) {
-        ux = ux / uNomSpeed * nominalSpeed;
-        uy = uy / uNomSpeed * nominalSpeed;
+    for (let i = 0; i < agents.length; i++) {
+      const agent = agents[i];
+
+      // 1. Nominal wander control
+      agent.targetAngle += (Math.random() - 0.5) * 0.28;
+      let ux = agent.vx + Math.cos(agent.targetAngle) * 0.055;
+      let uy = agent.vy + Math.sin(agent.targetAngle) * 0.055;
+
+      const uNomSpeed = Math.hypot(ux, uy);
+      if (uNomSpeed > nominalSpeed && uNomSpeed > 0) {
+        ux = (ux / uNomSpeed) * nominalSpeed;
+        uy = (uy / uNomSpeed) * nominalSpeed;
       }
 
-      // 2. CBF-QP: min ||u - u_nom||^2  s.t.  ∇h·u + α·h ≥ 0
-      const dx = agent.x - ox;
-      const dy = agent.y - oy;
-      const dist = Math.sqrt(dx * dx + dy * dy);
+      agent.unomX = ux;
+      agent.unomY = uy;
 
-      if (dist > 0 && dist < rSafe * 3) {
-        const nx = dx / dist;  // ∇h (unit normal)
-        const ny = dy / dist;
-        const h = dist - rSafe; // barrier value
+      let intervened = false;
 
-        // Scale α by 1/rSafe so pixel-scale h and velocity-scale u are comparable
-        const phi = (ux * nx + uy * ny) + (alpha / rSafe) * h; // constraint value
+      // 2. Primary cursor/virtual obstacle CBF
+      if (ox !== -9999) {
+        const res = applyCircleCBF(agent.x, agent.y, ux, uy, ox, oy, rSafePrimary);
+        ux = res.ux;
+        uy = res.uy;
+        if (res.intervened) intervened = true;
+        if (res.h < frameHmin) frameHmin = res.h;
+      }
 
-        if (phi < 0) {
-          // Project: u* = u_nom - phi * ∇h  (since ||∇h||² = 1)
-          ux -= phi * nx;
-          uy -= phi * ny;
+      // 3. Static pinned obstacle CBFs
+      for (const obs of staticObstacles) {
+        const res = applyCircleCBF(agent.x, agent.y, ux, uy, obs.x, obs.y, obs.r + SAFETY_MARGIN * 0.7);
+        ux = res.ux;
+        uy = res.uy;
+        if (res.intervened) intervened = true;
+        if (res.h < frameHmin) frameHmin = res.h;
+      }
+
+      // 4. Pairwise agent-agent CBF
+      if (pairwiseCbf) {
+        for (let j = 0; j < agents.length; j++) {
+          if (i === j) continue;
+          const other = agents[j];
+          const adx = agent.x - other.x;
+          const ady = agent.y - other.y;
+          const adist = Math.hypot(adx, ady);
+          if (adist > 0.001 && adist < AGENT_SAFE_DIST * 2.2) {
+            const nx = adx / adist;
+            const ny = ady / adist;
+            const h = adist - AGENT_SAFE_DIST;
+            const relDot = (ux - other.vx) * nx + (uy - other.vy) * ny;
+            const phi = relDot + (alpha / AGENT_SAFE_DIST) * 0.5 * h;
+            if (phi < 0) {
+              ux -= 0.5 * phi * nx;
+              uy -= 0.5 * phi * ny;
+              intervened = true;
+            }
+          }
         }
       }
 
-      // 3. Integrate (no post-CBF speed clamp)
+      agent.intervened = intervened;
+      if (intervened) {
+        frameInterventions++;
+        agent.heat = Math.min(1, agent.heat + 0.4);
+      } else {
+        agent.heat = Math.max(0, agent.heat - 0.06);
+      }
+
+      // 5. Integrate
       agent.vx = ux;
       agent.vy = uy;
       agent.x += agent.vx;
@@ -362,23 +531,66 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
   }
 
+  function hexToRgba(hex: string, a: number): string {
+    if (hex.startsWith('#') && hex.length === 7) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${a})`;
+    }
+    return `rgba(8, 11, 9, ${a})`;
+  }
+
+  function drawObstacleCircle(x: number, y: number, r: number, rSafe: number, pinned: boolean) {
+    const grad = ctx.createRadialGradient(x, y, r * 0.15, x, y, rSafe);
+    grad.addColorStop(0, pinned ? `rgba(${amberRgb}, 0.1)` : `rgba(${primaryRgb}, 0.08)`);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, rSafe, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = pinned ? `rgba(${amberRgb}, 0.55)` : `rgba(${primaryRgb}, 0.38)`;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, rSafe, 0, Math.PI * 2);
+    ctx.strokeStyle = pinned ? `rgba(${amberRgb}, 0.22)` : `rgba(${primaryRgb}, 0.18)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center crosshair
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y);
+    ctx.lineTo(x + 4, y);
+    ctx.moveTo(x, y - 4);
+    ctx.lineTo(x, y + 4);
+    ctx.strokeStyle = pinned ? `rgba(${amberRgb}, 0.6)` : `rgba(${primaryRgb}, 0.5)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
   function draw() {
-    // Trail clear using theme bg
-    const bgRgba = bgColor ? bgColor : '#0a0a0a';
-    ctx.fillStyle = hexToRgba(bgRgba, 0.15);
+    ctx.fillStyle = hexToRgba(bgColor, 0.22);
     ctx.fillRect(0, 0, cw, ch);
 
-    // Connection lines (skip if > 60 agents for performance)
-    if (numAgents <= 60) {
+    // Neighbor graph lines
+    if (numAgents <= 65) {
       for (let i = 0; i < agents.length; i++) {
         for (let j = i + 1; j < agents.length; j++) {
-          const dx = agents[i].x - agents[j].x;
-          const dy = agents[i].y - agents[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const dist = Math.hypot(agents[i].x - agents[j].x, agents[i].y - agents[j].y);
           if (dist < CONNECTION_DIST) {
-            const a = (1 - dist / CONNECTION_DIST) * 0.15;
-            ctx.strokeStyle = `rgba(${primaryRgb}, ${a})`;
-            ctx.lineWidth = 0.5;
+            const a = (1 - dist / CONNECTION_DIST) * 0.16;
+            const hot = Math.max(agents[i].heat, agents[j].heat);
+            ctx.strokeStyle = hot > 0.3
+              ? `rgba(${amberRgb}, ${a * 1.3})`
+              : `rgba(${primaryRgb}, ${a})`;
+            ctx.lineWidth = 0.6;
             ctx.beginPath();
             ctx.moveTo(agents[i].x, agents[i].y);
             ctx.lineTo(agents[j].x, agents[j].y);
@@ -388,95 +600,110 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
     }
 
-    // Obstacle circles
-    const showCircle = isMobile || obstacleX !== -9999;
-    if (showCircle) {
-      const rSafe = obstacleRadius + SAFETY_MARGIN;
-      ctx.setLineDash([6, 4]);
-
-      ctx.beginPath();
-      ctx.arc(obstacleX, obstacleY, obstacleRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${primaryRgb}, 0.3)`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(obstacleX, obstacleY, rSafe, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${primaryRgb}, 0.15)`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.setLineDash([]);
+    // Static pinned obstacles
+    for (const obs of staticObstacles) {
+      drawObstacleCircle(obs.x, obs.y, obs.r, obs.r + SAFETY_MARGIN * 0.7, true);
     }
 
-    // Agents
+    // Primary obstacle
+    if (isMobile || obstacleX !== -9999) {
+      drawObstacleCircle(obstacleX, obstacleY, obstacleRadius, obstacleRadius + SAFETY_MARGIN, false);
+    }
+
+    // Agents & optional velocity projection vectors
+    const vecScale = 14;
     for (const agent of agents) {
+      const isHot = agent.heat > 0.15;
+      const color = isHot ? amberColor : primaryColor;
+
+      if (showVectors) {
+        if (agent.intervened) {
+          // Nominal desired velocity u_nom (dashed)
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(agent.x, agent.y);
+          ctx.lineTo(agent.x + agent.unomX * vecScale, agent.y + agent.unomY * vecScale);
+          ctx.strokeStyle = `rgba(${primaryRgb}, 0.45)`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Actual safe velocity u*
+        ctx.beginPath();
+        ctx.moveTo(agent.x, agent.y);
+        ctx.lineTo(agent.x + agent.vx * vecScale, agent.y + agent.vy * vecScale);
+        ctx.strokeStyle = isHot ? `rgba(${amberRgb}, 0.85)` : `rgba(${primaryRgb}, 0.45)`;
+        ctx.lineWidth = isHot ? 1.5 : 1;
+        ctx.stroke();
+      }
+
       ctx.beginPath();
-      ctx.arc(agent.x, agent.y, 2, 0, Math.PI * 2);
-      ctx.fillStyle = primaryColor;
-      ctx.shadowColor = primaryColor;
-      ctx.shadowBlur = 8;
+      ctx.arc(agent.x, agent.y, isHot ? 3 : 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = isHot ? 12 : 8;
       ctx.fill();
     }
     ctx.shadowBlur = 0;
   }
 
-  function hexToRgba(hex: string, a: number): string {
-    // Handle #rrggbb
-    if (hex.startsWith('#') && hex.length === 7) {
-      const r = parseInt(hex.slice(1, 3), 16);
-      const g = parseInt(hex.slice(3, 5), 16);
-      const b = parseInt(hex.slice(5, 7), 16);
-      return `rgba(${r}, ${g}, ${b}, ${a})`;
-    }
-    return `rgba(10, 10, 10, ${a})`;
-  }
+  let lastTime = performance.now();
+  let frameCount = 0;
+  let fpsTimer = lastTime;
 
-  function loop() {
-    update();
-    draw();
+  function loop(now: number) {
+    if (!paused) {
+      update();
+      draw();
+    }
+
+    frameCount++;
+    if (now - fpsTimer >= 250) {
+      const fps = Math.round((frameCount * 1000) / (now - fpsTimer));
+      statFps.textContent = String(fps);
+      statInterventions.textContent = String(frameInterventions);
+      statHmin.textContent = Number.isFinite(frameHmin) ? `${frameHmin.toFixed(0)}px` : '∞';
+      frameCount = 0;
+      fpsTimer = now;
+    }
+
+    lastTime = now;
     requestAnimationFrame(loop);
   }
 
   initAgents();
-  loop();
+  draw();
+  requestAnimationFrame(loop);
 </script>
 
 <style>
-  .page-container {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: calc(var(--nav-height) + 2rem) 1.5rem 3rem;
-  }
-
   .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--primary);
-    text-shadow: var(--glow-md);
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
   }
 
   .intro {
-    max-width: 700px;
+    max-width: 780px;
     margin-bottom: 1.5rem;
-    line-height: 1.6;
-    font-size: 0.85rem;
+    line-height: 1.65;
+    font-size: 0.86rem;
   }
 
   /* Terminal window */
   .terminal-window {
-    border: 1px solid var(--panel-border);
+    border: 1px solid var(--panel-border-strong);
     border-radius: 6px;
     overflow: hidden;
     background: var(--panel-bg);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
   }
 
   .terminal-titlebar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.65rem;
+    padding: 0.55rem 0.85rem;
     background: rgba(var(--primary-rgb), 0.06);
     border-bottom: 1px solid var(--panel-border);
   }
@@ -497,24 +724,74 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .dot-green { background: #28c840; }
 
   .terminal-title {
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: var(--text-dim);
+  }
+
+  .telemetry-strip {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tele-sep {
+    color: var(--panel-border-strong);
   }
 
   .terminal-body {
     aspect-ratio: 16 / 9;
     position: relative;
+    background: var(--bg);
   }
 
   #sim-canvas {
     display: block;
     width: 100%;
     height: 100%;
-    cursor: none;
+    cursor: crosshair;
   }
 
-  #sim-canvas:hover {
-    cursor: none;
+  .canvas-legend {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.65rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    background: rgba(8, 11, 9, 0.78);
+    border: 1px solid var(--panel-border);
+    font-size: 0.69rem;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .canvas-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .leg-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .leg-dot.primary {
+    background: var(--primary);
+    box-shadow: 0 0 6px var(--primary);
+  }
+
+  .leg-dot.amber {
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
   }
 
   /* Controls */
@@ -523,13 +800,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     background: var(--panel-bg);
-    padding: 1rem 1.25rem;
+    padding: 1.15rem 1.25rem;
   }
 
   .controls-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.75rem 2rem;
+    gap: 0.85rem 2rem;
   }
 
   .slider-row {
@@ -539,16 +816,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .slider-label {
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: var(--text-dim);
     white-space: nowrap;
-    min-width: 140px;
+    min-width: 142px;
   }
 
   .slider-value {
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: var(--primary);
-    min-width: 45px;
+    min-width: 48px;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -571,7 +848,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     border-radius: 50%;
     background: var(--primary);
     cursor: pointer;
-    box-shadow: 0 0 6px rgba(var(--primary-rgb), 0.5);
+    box-shadow: 0 0 6px rgba(var(--primary-rgb), 0.55);
   }
 
   input[type="range"]::-moz-range-thumb {
@@ -581,73 +858,95 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     background: var(--primary);
     cursor: pointer;
     border: none;
-    box-shadow: 0 0 6px rgba(var(--primary-rgb), 0.5);
+    box-shadow: 0 0 6px rgba(var(--primary-rgb), 0.55);
   }
 
-  input[type="range"]::-moz-range-track {
-    height: 4px;
-    background: var(--panel-border);
-    border-radius: 2px;
+  .controls-actions {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba(var(--primary-rgb), 0.14);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
   }
 
-  .reset-btn {
-    margin-top: 0.75rem;
-    background: none;
+  .toggles-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-chip input {
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .ctrl-btn {
+    background: rgba(var(--primary-rgb), 0.05);
     border: 1px solid var(--panel-border);
     color: var(--text-dim);
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    padding: 0.3rem 0.75rem;
-    border-radius: 3px;
+    padding: 0.32rem 0.7rem;
+    border-radius: 4px;
     cursor: pointer;
-    transition: color 0.2s, border-color 0.2s;
+    transition: color 0.18s, border-color 0.18s, background 0.18s;
   }
 
-  .reset-btn:hover {
+  .ctrl-btn:hover {
     color: var(--primary);
     border-color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.12);
   }
 
   /* Math section */
   .math-section {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
   }
 
-  .section-title {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--primary);
-    text-shadow: var(--glow-md);
-    margin-bottom: 1.25rem;
+  .math-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
   }
 
   .math-block {
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     background: var(--panel-bg);
-    padding: 1rem 1.25rem;
-    margin-bottom: 0.75rem;
+    padding: 1.15rem 1.3rem;
   }
 
   .math-heading {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--primary);
-    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 0.55rem;
   }
 
   .math-text {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: var(--text-dim);
     line-height: 1.7;
-  }
-
-  .math-text + .math-display {
-    margin-top: 0.5rem;
-  }
-
-  .math-display + .math-text {
-    margin-top: 0.5rem;
   }
 
   .math {
@@ -660,11 +959,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     font-size: 0.85rem;
     color: var(--primary);
     text-align: center;
-    padding: 0.6rem 0;
-    line-height: 1.8;
+    padding: 0.65rem 0.5rem;
+    margin: 0.6rem 0;
+    border: 1px solid rgba(var(--primary-rgb), 0.16);
+    background: rgba(var(--primary-rgb), 0.04);
+    border-radius: 4px;
+    line-height: 1.7;
+    overflow-x: auto;
   }
 
-  /* Mobile */
+  .research-callout {
+    margin-top: 0.5rem;
+  }
+
+  .callout-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
   @media (max-width: 768px) {
     .terminal-body {
       aspect-ratio: 4 / 3;
@@ -675,11 +989,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     .slider-label {
-      min-width: 120px;
+      min-width: 122px;
     }
 
-    #sim-canvas {
-      cursor: default;
+    .telemetry-strip {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .hide-sm {
+      display: none;
     }
   }
 </style>

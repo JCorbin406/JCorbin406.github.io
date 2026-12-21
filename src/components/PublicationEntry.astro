@@ -6,39 +6,80 @@ interface Props {
   year: number;
   link?: string;
   bibtex?: string;
+  badge?: string;
 }
 
-const { title, authors, venue, year, link, bibtex } = Astro.props;
+const { title, authors, venue, year, link, bibtex, badge } = Astro.props;
 ---
 
 <div class="pub-entry">
-  <div class="pub-title">
-    {link ? <a href={link} target="_blank" rel="noopener">{title}</a> : title}
+  <div class="pub-title-row">
+    <div class="pub-title">
+      {link ? <a href={link} target="_blank" rel="noopener">{title} ↗</a> : title}
+    </div>
+    {badge && <span class="badge badge-amber">{badge}</span>}
   </div>
   <div class="pub-authors">{authors}</div>
   <div class="pub-venue">{venue}, {year}</div>
   {bibtex && (
     <details class="pub-bibtex">
       <summary class="text-dim">BibTeX</summary>
-      <pre><code>{bibtex}</code></pre>
+      <div class="bib-wrap">
+        <button type="button" class="copy-btn bib-copy-btn" data-copy={bibtex}>[copy]</button>
+        <pre><code>{bibtex}</code></pre>
+      </div>
     </details>
   )}
 </div>
 
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.bib-copy-btn').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const text = btn.getAttribute('data-copy') || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = '[copied!]';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = '[copy]';
+          btn.classList.remove('copied');
+        }, 1600);
+      } catch {
+        btn.textContent = '[failed]';
+      }
+    });
+  });
+</script>
+
 <style>
   .pub-entry {
     padding: 1rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
+    border-bottom: 1px solid rgba(var(--primary-rgb), 0.12);
+  }
+
+  .pub-entry:first-child {
+    padding-top: 0.25rem;
   }
 
   .pub-entry:last-child {
     border-bottom: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .pub-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
   }
 
   .pub-title {
     font-weight: 700;
-    margin-bottom: 0.25rem;
     color: var(--green);
+    line-height: 1.45;
   }
 
   .pub-title a {
@@ -46,7 +87,7 @@ const { title, authors, venue, year, link, bibtex } = Astro.props;
   }
 
   .pub-authors {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--text);
     margin-bottom: 0.2rem;
   }
@@ -58,33 +99,46 @@ const { title, authors, venue, year, link, bibtex } = Astro.props;
   }
 
   .pub-bibtex {
-    margin-top: 0.5rem;
+    margin-top: 0.55rem;
   }
 
   .pub-bibtex summary {
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     user-select: none;
+    width: fit-content;
   }
 
   .pub-bibtex summary:hover {
     color: var(--green);
   }
 
-  .pub-bibtex pre {
+  .bib-wrap {
+    position: relative;
     margin-top: 0.5rem;
-    padding: 0.75rem;
-    background: var(--panel-bg);
+  }
+
+  .bib-copy-btn {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    z-index: 2;
+  }
+
+  .pub-bibtex pre {
+    padding: 0.8rem 4.8rem 0.8rem 0.85rem;
+    background: rgba(0, 0, 0, 0.38);
     border: 1px solid var(--panel-border);
-    border-radius: 3px;
+    border-radius: 4px;
     overflow-x: auto;
-    font-size: 0.75rem;
-    line-height: 1.5;
+    font-size: 0.74rem;
+    line-height: 1.55;
   }
 
   .pub-bibtex pre code {
     background: none;
     border: none;
     padding: 0;
+    color: var(--text);
   }
 </style>

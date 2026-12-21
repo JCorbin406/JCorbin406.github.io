@@ -10,61 +10,144 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="contact-row">
         <span class="contact-key text-amber">email</span>
         <span class="contact-sep">:</span>
-        <a href="mailto:jackcorbin8@gmail.com">jackcorbin8@gmail.com</a>
+        <div class="contact-val">
+          <a href="mailto:jackcorbin8@gmail.com">jackcorbin8@gmail.com</a>
+          <button type="button" class="copy-btn" id="copy-email" data-copy="jackcorbin8@gmail.com">[copy]</button>
+        </div>
       </div>
       <div class="contact-row">
         <span class="contact-key text-amber">github</span>
         <span class="contact-sep">:</span>
-        <a href="https://github.com/JCorbin406" target="_blank" rel="noopener">github.com/JCorbin406</a>
+        <div class="contact-val">
+          <a href="https://github.com/JCorbin406" target="_blank" rel="noopener">github.com/JCorbin406 ↗</a>
+        </div>
+      </div>
+      <div class="contact-row">
+        <span class="contact-key text-amber">team</span>
+        <span class="contact-sep">:</span>
+        <div class="contact-val">
+          <a href="https://github.com/AIofSauron" target="_blank" rel="noopener">github.com/AIofSauron (Sulimo) ↗</a>
+        </div>
       </div>
       <div class="contact-row">
         <span class="contact-key text-amber">linkedin</span>
         <span class="contact-sep">:</span>
-        <a href="https://linkedin.com/in/johnathan-corbin-058077147/" target="_blank" rel="noopener">linkedin.com/in/johnathan-corbin-058077147</a>
+        <div class="contact-val">
+          <a href="https://linkedin.com/in/johnathan-corbin-058077147/" target="_blank" rel="noopener">linkedin.com/in/johnathan-corbin-058077147 ↗</a>
+        </div>
       </div>
       <div class="contact-row">
         <span class="contact-key text-amber">location</span>
         <span class="contact-sep">:</span>
-        <span>Atlanta, GA</span>
+        <div class="contact-val"><span>Atlanta, GA</span></div>
       </div>
       <div class="contact-row">
         <span class="contact-key text-amber">office</span>
         <span class="contact-sep">:</span>
-        <span>Montgomery Knight Building, Georgia Tech</span>
+        <div class="contact-val"><span>Montgomery Knight Building, Georgia Tech</span></div>
       </div>
     </div>
 
-    <p class="text-dim" style="margin-top: 2rem; font-size: 0.85rem;">
-      Feel free to reach out about research collaborations, open positions, or just to chat about robotics.
+    <div class="contact-actions">
+      <a href="mailto:jackcorbin8@gmail.com" class="btn btn-amber">[ Send Email → ]</a>
+      <a href="/JohnathanCorbin-Resume.pdf" target="_blank" rel="noopener" class="btn">[ View CV / Resume ↗ ]</a>
+    </div>
+
+    <p class="text-dim note-text">
+      Feel free to reach out about multi-agent robotics research, autonomous drone racing / Sulimo,
+      collaborations, or engineering opportunities.
     </p>
   </div>
 </BaseLayout>
 
+<script>
+  const btn = document.getElementById('copy-email');
+  btn?.addEventListener('click', async () => {
+    const email = btn.getAttribute('data-copy') || '';
+    try {
+      await navigator.clipboard.writeText(email);
+      btn.textContent = '[copied!]';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '[copy]';
+        btn.classList.remove('copied');
+      }, 1600);
+    } catch {
+      btn.textContent = '[failed]';
+    }
+  });
+</script>
+
 <style>
   .terminal-contact {
-    max-width: 500px;
+    max-width: 640px;
   }
 
   .contact-row {
     display: flex;
     gap: 0.75rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.08);
-    font-size: 0.9rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
+    font-size: 0.88rem;
     align-items: baseline;
+  }
+
+  .contact-row:first-child {
+    padding-top: 0.15rem;
   }
 
   .contact-row:last-child {
     border-bottom: none;
+    padding-bottom: 0.15rem;
   }
 
   .contact-key {
-    min-width: 80px;
+    min-width: 82px;
     text-align: right;
     font-weight: 700;
+    flex-shrink: 0;
   }
 
   .contact-sep {
     color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .contact-val {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.25rem;
+  }
+
+  .note-text {
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    max-width: 620px;
+  }
+
+  @media (max-width: 540px) {
+    .contact-row {
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .contact-key {
+      text-align: left;
+      min-width: 0;
+    }
+
+    .contact-sep {
+      display: none;
+    }
   }
 </style>

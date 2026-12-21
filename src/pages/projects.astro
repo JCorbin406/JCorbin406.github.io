@@ -1,23 +1,80 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+
+const filters = [
+  { id: 'all', label: 'all' },
+  { id: 'autonomy', label: 'autonomy' },
+  { id: 'robotics', label: 'robotics' },
+  { id: 'simulation', label: 'simulation' },
+  { id: 'space', label: 'space' },
+  { id: 'game-dev', label: 'game-dev' },
+  { id: 'web', label: 'web' },
+];
 ---
 
 <BaseLayout title="Projects | Johnathan (Jack) Corbin">
-  <div class="page-container">
-    <h1>// projects</h1>
+  <div class="page-container wide">
+    <div class="projects-header">
+      <div>
+        <h1>// projects</h1>
+        <p class="text-dim intro-copy">
+          Open-source robotics stacks, multi-agent simulators, aerospace missions, hardware drivers, and interactive software.
+        </p>
+      </div>
+      <div class="filter-bar" role="group" aria-label="Filter projects by category">
+        {filters.map((f, i) => (
+          <button
+            type="button"
+            class:list={['filter-btn', { active: i === 0 }]}
+            data-filter={f.id}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+          >
+            [{f.label}]
+          </button>
+        ))}
+      </div>
+    </div>
 
-    <p class="text-dim" style="margin-bottom: 2rem;">
-      A selection of projects spanning robotics, autonomy, and engineering.
-    </p>
+    <div class="projects-grid" id="projects-grid">
+      <ProjectCard
+        title="Sulimo"
+        badge="5th · AI Grand Prix"
+        featured={true}
+        description="Open-source autonomous drone racing stack (ROS 2 Humble, C++17, 15-state ESKF, SE(3) geometric control, TensorRT FP16/INT8 + CPU v3 perception, Gate SLAM, and Gazebo + Betaflight 4.4.3 Lockstep SITL). Flew a 23.92 s official two-lap race (20/20 gates) with zero external motion capture."
+        tags={["ROS 2", "C++17", "TensorRT", "ESKF", "SE(3)", "Gazebo SITL"]}
+        categories={["autonomy", "robotics", "simulation"]}
+        links={[
+          { label: "Sulimo Section", href: "/ai-grand-prix#sulimo" },
+          { label: "AI Grand Prix", href: "/ai-grand-prix" },
+          { label: "GitHub", href: "https://github.com/AIofSauron/sulimo" },
+          { label: "Docs", href: "https://aiofsauron.github.io/sulimo/" }
+        ]}
+      >
+        <img slot="media" src="/sulimo/social-preview.png" alt="Sulimo open-source autonomous drone racing stack" />
+      </ProjectCard>
 
-    <div class="projects-grid">
+      <ProjectCard
+        title="Kamaji"
+        description="Flexible multi-agent simulation environment for autonomous systems research. Features modular agent architecture, Control Barrier Function (CBF) safety filters, Progressive Second Price auction-based fairness, and PID/RL controllers."
+        tags={["Python", "multi-agent", "CBF", "simulation", "controls"]}
+        categories={["autonomy", "simulation", "robotics"]}
+        links={[
+          { label: "GitHub", href: "https://github.com/JCorbin406/Kamaji" },
+          { label: "Docs", href: "https://jcorbin406.github.io/Kamaji/" },
+          { label: "Live CBF Demo", href: "/simulation" }
+        ]}
+      >
+        <img slot="media" src="/KamajiLogo.png" alt="Kamaji logo" />
+      </ProjectCard>
+
       <ProjectCard
         title="Adrift"
-        description="A 3rd-person puzzle platformer where you control gravity and fight aliens. Built as part of Georgia Tech's Video Game Design course."
-        tags={["game-dev", "Unity", "puzzle-platformer"]}
+        description="A 3rd-person puzzle platformer where you manipulate gravity and fight aliens aboard a derelict station. Built in Unity (C#) for Georgia Tech's Video Game Design course with Rampart Studios."
+        tags={["Unity", "C#", "game-dev", "puzzle-platformer"]}
+        categories={["game-dev"]}
         links={[
-          { label: "itch.io", href: "https://geminiduality.itch.io/adrift" },
+          { label: "Play on itch.io", href: "https://geminiduality.itch.io/adrift" },
           { label: "GitHub", href: "https://github.com/JCorbin406/Adrift" }
         ]}
       >
@@ -25,91 +82,148 @@ import ProjectCard from '../components/ProjectCard.astro';
       </ProjectCard>
 
       <ProjectCard
-        title="Kamaji"
-        description="A flexible multi-agent simulation environment for autonomous systems research. Features modular agent architecture, CBF safety filters, auction-based fairness, and PID/RL controllers."
-        tags={["Python", "simulation", "multi-agent", "controls"]}
-        links={[
-          { label: "GitHub", href: "https://github.com/JCorbin406/Kamaji" },
-          { label: "Docs", href: "https://jcorbin406.github.io/Kamaji/" }
-        ]}
-      >
-        <img slot="media" src="/KamajiLogo.png" alt="Kamaji logo" />
-      </ProjectCard>
-
-      <ProjectCard
-        title="AMERICA"
-        description="Senior capstone Mars lander mission proposal at RPI. Led orbital mechanics analysis including launch windows, Mars rendezvous trajectories, and reentry dynamics. Full spacecraft design across 10 engineering subsystems."
-        tags={["MATLAB", "orbital-mechanics", "spacecraft-design", "capstone"]}
+        title="AMERICA — Mars Lander Capstone"
+        description="Senior Space Vehicle Design capstone proposal at RPI (MANE-4850). Led orbital mechanics analysis including interplanetary launch windows, Mars rendezvous trajectories, and atmospheric reentry dynamics across 10 integrated spacecraft subsystems."
+        tags={["MATLAB", "orbital-mechanics", "spacecraft-design", "CAD"]}
+        categories={["space", "simulation"]}
         links={[
           { label: "GitHub", href: "https://github.com/JCorbin406/MANE-4850" }
         ]}
       >
-        <img slot="media" src="/AMERICA.png" alt="AMERICA project" />
+        <img slot="media" src="/AMERICA.png" alt="AMERICA Mars lander mission project" />
       </ProjectCard>
 
       <ProjectCard
-        title="Project Alpha"
-        description="Placeholder description for the first project. Replace with real project details, goals, and outcomes."
-        tags={["robotics", "control"]}
+        title="ROS 2 I2C Sensor Drivers"
+        description="Lightweight open-source ROS 2 Jazzy Python drivers for embedded Raspberry Pi robotics: MPU6050 6-axis IMU (accelerometer + gyroscope with calibration) and Bosch BMP280 barometric pressure & temperature sensor over I2C with configurable publishing rates."
+        tags={["ROS 2 Jazzy", "Python", "I2C", "Raspberry Pi", "IMU"]}
+        categories={["robotics"]}
+        links={[
+          { label: "ros2-mpu6050", href: "https://github.com/JCorbin406/ros2-mpu6050" },
+          { label: "ros2-bmp280", href: "https://github.com/JCorbin406/ros2-bmp280" }
+        ]}
       >
-        <div slot="media" class="media-placeholder">
-          <span class="text-dim">[ image / video ]</span>
+        <div slot="media" class="code-media">
+          <div class="code-media-inner">
+            <span class="text-amber">$ ros2 run mpu6050_driver imu_node</span>
+            <span class="text-dim">[INFO] I2C bus 0x68 initialized · 100 Hz</span>
+            <span class="text-green">[PUB] /imu/data_raw · /bmp280/pressure</span>
+            <span class="text-dim">[OK] ROS 2 Jazzy · Raspberry Pi</span>
+          </div>
         </div>
       </ProjectCard>
 
       <ProjectCard
-        title="Project Beta"
-        description="Placeholder description for the second project. Replace with real project details, goals, and outcomes."
-        tags={["autonomy", "multi-agent"]}
+        title="Thirteen — Offline Scorecard PWA"
+        description="An installable Progressive Web App for scoring the 13-round card game Thirteen (rotating wild rank A → K, low score wins). Works 100% offline with zero accounts, fullscreen home-screen launch, and persistent localStorage state."
+        tags={["JavaScript", "Vite", "PWA", "offline-first"]}
+        categories={["web", "game-dev"]}
+        links={[
+          { label: "Live App", href: "https://thirteen-iota.vercel.app" },
+          { label: "GitHub", href: "https://github.com/JCorbin406/thirteen" }
+        ]}
       >
-        <div slot="media" class="media-placeholder">
-          <span class="text-dim">[ image / video ]</span>
-        </div>
-      </ProjectCard>
-
-      <ProjectCard
-        title="Project Gamma"
-        description="Placeholder description for the third project. Replace with real project details, goals, and outcomes."
-        tags={["manufacturing", "CAD"]}
-      >
-        <div slot="media" class="media-placeholder">
-          <span class="text-dim">[ image / video ]</span>
-        </div>
-      </ProjectCard>
-
-      <ProjectCard
-        title="Project Delta"
-        description="Placeholder description for the fourth project. Replace with real project details, goals, and outcomes."
-        tags={["simulation", "analysis"]}
-      >
-        <div slot="media" class="media-placeholder">
-          <span class="text-dim">[ image / video ]</span>
+        <div slot="media" class="code-media">
+          <div class="code-media-inner">
+            <span class="text-amber">// thirteen.pwa — round 13 (wild: K)</span>
+            <span class="text-dim">offline service worker : ACTIVE</span>
+            <span class="text-green">local storage sync     : ENABLED</span>
+            <span class="text-dim">installable mobile app : iOS &amp; Android</span>
+          </div>
         </div>
       </ProjectCard>
     </div>
   </div>
 </BaseLayout>
 
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+  const cards = document.querySelectorAll<HTMLElement>('#projects-grid > article');
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.filter || 'all';
+      buttons.forEach(b => {
+        const isAct = b.dataset.filter === cat;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-pressed', String(isAct));
+      });
+
+      cards.forEach(card => {
+        const cats = (card.dataset.categories || '').split(',');
+        const show = cat === 'all' || cats.includes(cat);
+        card.hidden = !show;
+      });
+    });
+  });
+</script>
+
 <style>
-  .projects-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-    gap: 1.5rem;
+  .projects-header {
+    margin-bottom: 1.75rem;
   }
 
-  .media-placeholder {
+  .intro-copy {
+    margin-bottom: 1.1rem;
+    max-width: 760px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .filter-btn {
+    background: rgba(var(--primary-rgb), 0.04);
+    border: 1px solid var(--panel-border);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 0.16s, border-color 0.16s, background 0.16s, text-shadow 0.16s;
+  }
+
+  .filter-btn:hover {
+    color: var(--primary);
+    border-color: var(--panel-border-strong);
+  }
+
+  .filter-btn.active {
+    color: var(--amber);
+    border-color: rgba(var(--amber-rgb), 0.6);
+    background: rgba(var(--amber-rgb), 0.1);
+    text-shadow: var(--glow-amber);
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 1.35rem;
+  }
+
+  .projects-grid > :global(article[hidden]) {
+    display: none;
+  }
+
+  .code-media {
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(var(--primary-rgb), 0.02);
-    font-size: 0.85rem;
+    padding: 1.25rem;
+    background: radial-gradient(circle at 20% 20%, rgba(var(--primary-rgb), 0.09), rgba(6, 9, 7, 0.95));
   }
 
-  @media (max-width: 768px) {
-    .projects-grid {
-      grid-template-columns: 1fr;
-    }
+  .code-media-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    width: 100%;
   }
 </style>

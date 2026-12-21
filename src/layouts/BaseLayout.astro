@@ -5,15 +5,25 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import ParticleCanvas from '../components/ParticleCanvas.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 
 interface Props {
   title: string;
   description?: string;
   hideParticles?: boolean;
+  ogImage?: string;
 }
 
-const { title, description = 'Johnathan (Jack) Corbin — Robotics PhD Student at Georgia Tech', hideParticles = false } = Astro.props;
+const {
+  title,
+  description = 'Johnathan (Jack) Corbin — Robotics PhD Student at Georgia Tech. Multi-agent safety, Control Barrier Functions, autonomous drone racing (AI Grand Prix / Sulimo).',
+  hideParticles = false,
+  ogImage = '/JCorbin_square.png',
+} = Astro.props;
+
 const currentPath = Astro.url.pathname;
+const canonicalUrl = new URL(currentPath, Astro.site ?? 'https://jcorbin406.github.io').href;
+const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://jcorbin406.github.io').href;
 ---
 
 <html lang="en">
@@ -23,6 +33,7 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonicalUrl} />
     <title>{title}</title>
     <script is:inline>
       (function() {
@@ -35,12 +46,14 @@ const currentPath = Astro.url.pathname;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
   </head>
   <body>
     {!hideParticles && <ParticleCanvas />}
@@ -49,5 +62,6 @@ const currentPath = Astro.url.pathname;
       <slot />
     </main>
     <Footer />
+    <CommandPalette />
   </body>
 </html>

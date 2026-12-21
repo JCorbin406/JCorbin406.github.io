@@ -7,54 +7,76 @@ import ResearchCard from '../components/ResearchCard.astro';
   <div class="page-container">
     <h1>// research</h1>
 
-    <p class="text-dim" style="margin-bottom: 2rem;">
-      My work spans multi-agent autonomy, UAS deployment, robotic systems, and space structures.
+    <p class="text-dim intro-copy">
+      My work at Georgia Tech spans <strong>safety-critical multi-agent control</strong>,
+      <strong>high-speed autonomous drone racing</strong>, <strong>UAS deployment</strong>,
+      <strong>robotic manufacturing</strong>, and <strong>deployable space structures</strong>.
     </p>
 
     <div class="research-grid">
       <ResearchCard
-        title="Multi-Agent Control"
+        title="Multi-Agent Safety & Control"
         icon="◆"
-        description="Research on control frameworks for teams of robots operating in shared environments, including safety-critical approaches and coordination."
+        featured={true}
+        description="Developing High-Order Control Barrier Functions (HOCBFs) and privacy-preserving resource allocation mechanisms (Progressive Second Price auctions) that let teams of autonomous robots share avoidance effort fairly without disclosing private agent valuations. Validated in simulation (Kamaji) and multi-robot hardware experiments on Georgia Tech's Robotarium."
+        tags={["HOCBFs", "PSP Auctions", "Multi-Agent", "IEEE RA-L / arXiv"]}
+        link={{ label: "[ Try Interactive CBF Sim → ]", href: "/simulation" }}
       />
 
       <ResearchCard
-        title="UAS Deployment"
+        title="Autonomous Drone Racing & Vision-Based Flight"
         icon="◆"
-        description="Unmanned aerial systems design, deployment, and autonomy. Includes DRXC mentorship of autonomous VTOL vehicle development."
+        featured={true}
+        description="High-speed monocular vision + IMU navigation with zero external motion capture. Co-built Sulimo (ROS 2 Humble C++17, 15-state ESKF with OOSM rewind, TensorRT FP16/INT8 gate perception, and SE(3)/SO(3) geometric rate control) for Team AI of Sauron — finishing 5th overall (23.92 s, 20/20 gates) at the 2026 AI Grand Prix Finals."
+        tags={["ROS 2 C++17", "ESKF", "SE(3) Control", "TensorRT", "Gate SLAM"]}
+        link={{ label: "[ AI Grand Prix & Sulimo → ]", href: "/ai-grand-prix" }}
       />
 
       <ResearchCard
-        title="Additive Manufacturing"
+        title="UAS Deployment & Aerial Autonomy"
         icon="◆"
-        description="Wire arc additive manufacturing with industrial robot arms. Path planning and material property analysis for printed parts."
+        description="Unmanned aerial systems design, guidance, navigation, and control for challenging operational regimes — including DRXC graduate mentorship of 20–30 undergraduates designing and flying an autonomous VTOL vehicle, plus applied hypersonics and autonomous flight workshops."
+        tags={["GNC", "VTOL", "UAS", "DRXC", "Hypersonics"]}
+        link={{ label: "[ View Presentations → ]", href: "/publications#presentations" }}
       />
 
       <ResearchCard
-        title="Robotics"
+        title="Deployable Space Structures & Orbital Mechanics"
         icon="◆"
-        description="Broad robotics work: deployable robotic antenna systems for UUVs, autonomous industrial systems, and rapid prototyping."
+        description="Large-scale deployable trusses, lunar ISRU tetrahedral structures fabricated from LHT-1 regolith simulant feedstock (AIAA SCITECH 2024), spacecraft thermal-deflection modeling via PyTorch, and interplanetary trajectory / reentry mission design."
+        tags={["Space Structures", "Lunar ISRU", "Orbital Mechanics", "AIAA SCITECH"]}
+        link={{ label: "[ View AMERICA Capstone → ]", href: "/projects" }}
       />
 
       <ResearchCard
-        title="Orbital Mechanics"
+        title="Field Robotics & Deployable Mechanisms"
         icon="◆"
-        description="Space structures, deployable systems, and lunar ISRU. Tetrahedral truss structures from regolith simulant feedstock."
+        description="End-to-end mechanical, electrical, and embedded engineering for harsh environments: submersible robotic deployable antenna systems for UUVs (1000 m depth), ballistic shock/vibration damping, and autonomous rover platforms."
+        tags={["UUV Robotics", "Deployables", "GD&T", "MIL-Spec"]}
+        link={{ label: "[ Experience & Skills → ]", href: "/about" }}
+      />
+
+      <ResearchCard
+        title="Robotic Additive Manufacturing"
+        icon="◆"
+        description="Wire arc additive manufacturing (WAAM) with industrial robot arms at RPI's Manufacturing Innovation Center — studying path planning, grain structure variations, and micromilling sensitivity in additively manufactured Aluminum 4043."
+        tags={["WAAM", "Industrial Robots", "Materials", "JMNM 2020"]}
+        link={{ label: "[ View Publications → ]", href: "/publications" }}
       />
     </div>
   </div>
 </BaseLayout>
 
 <style>
-  .research-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 1.5rem;
+  .intro-copy {
+    margin-bottom: 2rem;
+    max-width: 780px;
+    font-size: 0.9rem;
   }
 
-  @media (max-width: 768px) {
-    .research-grid {
-      grid-template-columns: 1fr;
-    }
+  .research-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 1.25rem;
   }
 </style>

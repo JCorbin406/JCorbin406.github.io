@@ -8,10 +8,11 @@ const { currentPath } = Astro.props;
 const links = [
   { href: '/', label: 'home' },
   { href: '/about', label: 'about' },
+  { href: '/ai-grand-prix', label: 'ai-gp', highlight: true },
   { href: '/research', label: 'research' },
   { href: '/projects', label: 'projects' },
   { href: '/simulation', label: 'sim' },
-  { href: '/publications', label: 'publications' },
+  { href: '/publications', label: 'pubs' },
   { href: '/contact', label: 'contact' },
 ];
 
@@ -21,17 +22,17 @@ function isActive(href: string, current: string): boolean {
 }
 ---
 
-<nav class="nav">
+<nav class="nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <span class="nav-prompt">
+    <button
+      type="button"
+      class="nav-prompt"
+      id="nav-prompt-trigger"
+      title="Open interactive terminal (Ctrl+K)"
+      aria-label="Open interactive terminal palette"
+    >
       <span class="text-green">jack</span><span class="text-dim">@</span><span class="text-green">corbin</span><span class="text-dim">:~$</span>
-      <span class="text-dim">cd</span>
-    </span>
-
-    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
-      <span></span>
-      <span></span>
-      <span></span>
+      <span class="prompt-kbd">⌘K</span>
     </button>
 
     <ul class="nav-links" id="nav-links">
@@ -39,7 +40,10 @@ function isActive(href: string, current: string): boolean {
         <li>
           <a
             href={link.href}
-            class:list={['nav-link', { active: isActive(link.href, currentPath) }]}
+            class:list={[
+              'nav-link',
+              { active: isActive(link.href, currentPath), highlight: link.highlight && !isActive(link.href, currentPath) }
+            ]}
           >
             [{link.label}]
           </a>
@@ -47,50 +51,93 @@ function isActive(href: string, current: string): boolean {
       ))}
     </ul>
 
-    <div class="theme-picker" id="theme-picker">
-      <button class="swatch" data-theme="green" style="--swatch: #00ff41" aria-label="Green theme"></button>
-      <button class="swatch" data-theme="cyan" style="--swatch: #00d4ff" aria-label="Cyan theme"></button>
-      <button class="swatch" data-theme="red" style="--swatch: #ff073a" aria-label="Red theme"></button>
-      <button class="swatch" data-theme="purple" style="--swatch: #bf40ff" aria-label="Purple theme"></button>
+    <div class="nav-right">
+      <div class="theme-picker" id="theme-picker" role="group" aria-label="Color theme">
+        <button type="button" class="swatch" data-theme="green" style="--swatch: #00ff41" title="Phosphor Green" aria-label="Green theme"></button>
+        <button type="button" class="swatch" data-theme="cyan" style="--swatch: #00d4ff" title="Terminal Cyan" aria-label="Cyan theme"></button>
+        <button type="button" class="swatch" data-theme="red" style="--swatch: #ff2e55" title="Crimson Red" aria-label="Red theme"></button>
+        <button type="button" class="swatch" data-theme="purple" style="--swatch: #c964ff" title="Ultraviolet Purple" aria-label="Purple theme"></button>
+      </div>
+
+      <button type="button" class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
   </div>
 </nav>
+<div class="nav-backdrop" id="nav-backdrop"></div>
 
 <script>
   const hamburger = document.getElementById('hamburger')!;
   const navLinks = document.getElementById('nav-links')!;
+  const backdrop = document.getElementById('nav-backdrop')!;
+  const promptTrigger = document.getElementById('nav-prompt-trigger')!;
+
+  function setMenuOpen(open: boolean) {
+    hamburger.setAttribute('aria-expanded', String(open));
+    navLinks.classList.toggle('open', open);
+    hamburger.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+  }
 
   hamburger.addEventListener('click', () => {
     const expanded = hamburger.getAttribute('aria-expanded') === 'true';
-    hamburger.setAttribute('aria-expanded', String(!expanded));
-    navLinks.classList.toggle('open');
-    hamburger.classList.toggle('open');
+    setMenuOpen(!expanded);
+  });
+
+  backdrop.addEventListener('click', () => setMenuOpen(false));
+  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenuOpen(false)));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+      setMenuOpen(false);
+    }
+  });
+
+  promptTrigger.addEventListener('click', () => {
+    setMenuOpen(false);
+    window.dispatchEvent(new CustomEvent('open-command-palette'));
   });
 
   // Theme picker
   const picker = document.getElementById('theme-picker')!;
   const swatches = picker.querySelectorAll<HTMLButtonElement>('.swatch');
-  const currentTheme = document.documentElement.getAttribute('data-theme') || 'green';
 
-  function setActiveSwatch(theme: string) {
-    swatches.forEach(s => s.classList.toggle('active', s.dataset.theme === theme));
+  function applyTheme(theme: string) {
+    if (theme === 'green') {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.removeItem('theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+    }
+    swatches.forEach(s => {
+      const isAct = s.dataset.theme === theme;
+      s.classList.toggle('active', isAct);
+      s.setAttribute('aria-pressed', String(isAct));
+    });
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
   }
 
-  setActiveSwatch(currentTheme);
+  const initialTheme = document.documentElement.getAttribute('data-theme') || 'green';
+  swatches.forEach(s => {
+    const isAct = s.dataset.theme === initialTheme;
+    s.classList.toggle('active', isAct);
+    s.setAttribute('aria-pressed', String(isAct));
+  });
 
   swatches.forEach(swatch => {
     swatch.addEventListener('click', () => {
-      const theme = swatch.dataset.theme!;
-      if (theme === 'green') {
-        document.documentElement.removeAttribute('data-theme');
-        localStorage.removeItem('theme');
-      } else {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
-      }
-      setActiveSwatch(theme);
-      window.dispatchEvent(new CustomEvent('themechange'));
+      applyTheme(swatch.dataset.theme!);
     });
+  });
+
+  // Allow external scripts (like CommandPalette) to switch themes cleanly
+  window.addEventListener('set-theme', (e: Event) => {
+    const detail = (e as CustomEvent<{ theme: string }>).detail;
+    if (detail?.theme) applyTheme(detail.theme);
   });
 </script>
 
@@ -100,60 +147,106 @@ function isActive(href: string, current: string): boolean {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 100;
-    background: rgba(10, 10, 10, 0.92);
-    backdrop-filter: blur(8px);
+    z-index: 120;
+    background: rgba(8, 11, 9, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--panel-border);
     height: var(--nav-height);
   }
 
   .nav-inner {
-    max-width: 1100px;
+    max-width: 1160px;
     margin: 0 auto;
-    padding: 0 1.5rem;
+    padding: 0 1.25rem;
     height: 100%;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
 
   .nav-prompt {
-    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
     white-space: nowrap;
     flex-shrink: 0;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0.25rem 0.45rem;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s;
+  }
+
+  .nav-prompt:hover {
+    border-color: var(--panel-border);
+    background: rgba(var(--primary-rgb), 0.07);
+  }
+
+  .prompt-kbd {
+    margin-left: 0.45rem;
+    font-size: 0.66rem;
+    color: var(--text-dim);
+    border: 1px solid var(--panel-border);
+    border-radius: 3px;
+    padding: 0.05rem 0.3rem;
+    background: rgba(var(--primary-rgb), 0.05);
   }
 
   .nav-links {
     display: flex;
     list-style: none;
-    gap: 0.25rem;
+    gap: 0.15rem;
     align-items: center;
+    margin: 0 auto;
   }
 
   .nav-link {
-    font-size: 0.85rem;
+    font-size: 0.81rem;
     color: var(--text-dim);
-    padding: 0.25rem 0.4rem;
-    border-radius: 3px;
-    transition: color 0.2s, text-shadow 0.2s;
+    padding: 0.3rem 0.42rem;
+    border-radius: 4px;
+    white-space: nowrap;
+    transition: color 0.18s, text-shadow 0.18s, background 0.18s;
   }
 
   .nav-link:hover {
     color: var(--green);
     text-shadow: var(--glow-sm);
+    background: rgba(var(--primary-rgb), 0.07);
+  }
+
+  .nav-link.highlight {
+    color: var(--amber);
+  }
+
+  .nav-link.highlight:hover {
+    color: var(--amber);
+    text-shadow: var(--glow-amber);
+    background: rgba(var(--amber-rgb), 0.09);
   }
 
   .nav-link.active {
     color: var(--green);
     text-shadow: var(--glow-md);
+    background: rgba(var(--primary-rgb), 0.1);
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-left: auto;
+    flex-shrink: 0;
   }
 
   .theme-picker {
     display: flex;
-    gap: 6px;
+    gap: 7px;
     align-items: center;
-    margin-left: auto;
-    flex-shrink: 0;
   }
 
   .swatch {
@@ -164,11 +257,12 @@ function isActive(href: string, current: string): boolean {
     background: var(--swatch);
     cursor: pointer;
     padding: 0;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.15s;
   }
 
   .swatch:hover {
     box-shadow: 0 0 8px var(--swatch);
+    transform: scale(1.12);
   }
 
   .swatch.active {
@@ -182,10 +276,9 @@ function isActive(href: string, current: string): boolean {
     gap: 4px;
     background: none;
     border: 1px solid var(--panel-border);
-    border-radius: 3px;
+    border-radius: 4px;
     padding: 6px;
     cursor: pointer;
-    margin-left: auto;
   }
 
   .hamburger span {
@@ -193,7 +286,7 @@ function isActive(href: string, current: string): boolean {
     width: 18px;
     height: 2px;
     background: var(--green);
-    transition: transform 0.3s, opacity 0.3s;
+    transition: transform 0.25s, opacity 0.25s;
   }
 
   .hamburger.open span:nth-child(1) {
@@ -208,26 +301,38 @@ function isActive(href: string, current: string): boolean {
     transform: rotate(-45deg) translate(4px, -4px);
   }
 
-  @media (max-width: 768px) {
+  .nav-backdrop {
+    display: none;
+    position: fixed;
+    inset: var(--nav-height) 0 0 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 110;
+  }
+
+  .nav-backdrop.open {
+    display: block;
+  }
+
+  @media (max-width: 960px) {
     .hamburger {
       display: flex;
-      margin-left: auto;
-    }
-
-    .theme-picker {
-      margin-left: 0.5rem;
     }
 
     .nav-links {
       display: none;
-      position: absolute;
+      position: fixed;
       top: var(--nav-height);
       left: 0;
       right: 0;
       flex-direction: column;
-      background: rgba(10, 10, 10, 0.95);
-      border-bottom: 1px solid var(--panel-border);
-      padding: 0.5rem 0;
+      align-items: stretch;
+      gap: 0.15rem;
+      background: rgba(8, 11, 9, 0.97);
+      border-bottom: 1px solid var(--panel-border-strong);
+      padding: 0.75rem 1rem 1rem;
+      z-index: 125;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
     }
 
     .nav-links.open {
@@ -235,10 +340,19 @@ function isActive(href: string, current: string): boolean {
     }
 
     .nav-link {
-      padding: 0.6rem 1.5rem;
-      font-size: 0.9rem;
-      width: 100%;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.92rem;
       display: block;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .prompt-kbd {
+      display: none;
+    }
+
+    .nav-inner {
+      padding: 0 0.85rem;
     }
   }
 </style>
