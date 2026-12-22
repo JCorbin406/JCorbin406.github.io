@@ -78,13 +78,13 @@ const filters = [
       <div class="projects-grid" id="projects-grid">
         <ProjectCard
           title="Kamaji"
-          description="Modular Python multi-agent simulation environment for autonomous systems research — supporting Control Barrier Function (CBF) safety filters, auction-based control allocation, and PID/RL controllers."
-          tags={["Python", "Multi-Agent", "CBF", "Controls"]}
+          description="General-purpose, modular multi-agent simulation environment (Python & Julia Kamaji.jl) with pluggable dynamics, controllers, safety filters, allocation mechanisms, and HDF5 campaign logging — used in my PhD research for CBF safety allocation and 3D Urban Air Mobility (UAM) studies."
+          tags={["Python / Julia", "Multi-Agent", "Simulation", "CBF"]}
           categories={["autonomy", "simulation"]}
           links={[
+            { label: "UAM Use Case", href: "/research#kamaji-uam" },
             { label: "GitHub", href: "https://github.com/JCorbin406/Kamaji" },
-            { label: "Docs", href: "https://jcorbin406.github.io/Kamaji/" },
-            { label: "Live CBF Demo", href: "/simulation" }
+            { label: "Docs", href: "https://jcorbin406.github.io/Kamaji/" }
           ]}
         >
           <div slot="media" class="logo-stage">
@@ -376,5 +376,14 @@ const filters = [
     .case-study { grid-template-columns: 1fr; }
     .case-media { aspect-ratio: 3 / 2; min-height: 0; }
     .case-body { padding: 1.4rem; }
+    .filter-bar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-btn { flex-shrink: 0; min-height: 36px; }
   }
 </style>

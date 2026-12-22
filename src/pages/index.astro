@@ -416,13 +416,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   @media (max-width: 820px) {
     .hero-stage {
       min-height: auto;
-      padding: calc(var(--nav-height) + 2rem) 1rem 1.5rem;
+      padding: calc(var(--nav-height) + 1.35rem) 1rem 1.25rem;
     }
 
     .hero-grid {
       grid-template-columns: 1fr;
-      gap: 1.5rem;
-      padding: 1.25rem 0.5rem;
+      gap: 1.1rem;
+      padding: 1rem 0.5rem;
     }
 
     .hero-photo-col {
@@ -431,17 +431,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     .hero-portrait {
-      width: 120px;
-      height: 120px;
+      width: 92px;
+      height: 92px;
       border-radius: 12px;
     }
+
+    .hero-bio { font-size: 0.98rem; margin-bottom: 1.1rem; }
 
     .desktop-only { display: none; }
     .mobile-only { display: inline; }
 
     .featured-card { grid-template-columns: 1fr; }
     .featured-media { aspect-ratio: 3 / 2; min-height: 0; }
-    .featured-body { padding: 1.4rem; }
+    .featured-body { padding: 1.35rem; }
     .focus-grid { grid-template-columns: 1fr; }
 
     .updates-list li {

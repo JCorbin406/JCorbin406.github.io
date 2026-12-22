@@ -777,7 +777,17 @@ const skillRows = [
 
   @media (max-width: 680px) {
     .bio-grid { grid-template-columns: 1fr; gap: 1.25rem; }
-    .bio-photo-wrap { max-width: 240px; }
+    .bio-photo-wrap { max-width: 210px; }
+
+    .track-bar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 0.2rem;
+    }
+    .track-bar::-webkit-scrollbar { display: none; }
+    .track-pill { flex-shrink: 0; min-height: 36px; }
 
     .year-group { grid-template-columns: 1fr; }
     .year-col { margin-bottom: 0.5rem; align-items: center; }

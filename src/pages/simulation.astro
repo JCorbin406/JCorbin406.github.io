@@ -4,22 +4,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="CBF-QP Simulation — Johnathan (Jack) Corbin"
-  description="Interactive Control Barrier Function (CBF-QP) multi-agent safety simulation with live velocity projection vectors, pairwise collision avoidance, and interactive obstacles."
+  description="Interactive Control Barrier Function (CBF-QP) multi-agent safety simulation with antipodal swaps, flow fields, formation orbits, live velocity projection vectors, and forward-invariance telemetry."
   hideParticles={true}
 >
   <div class="container wide">
     <header class="sim-header">
       <h1>Control Barrier Function Sandbox</h1>
       <p class="lead">
-        Move your cursor (or touch) to act as an obstacle, and <strong>click inside the canvas</strong>
-        to pin or remove static obstacles. Agents highlight in <strong class="text-accent">amber</strong>
-        whenever the minimum-norm QP safety filter modifies their nominal velocity.
+        Switch between nominal controllers (like the <strong>Antipodal Swap</strong> from my PhD research) or
+        scenario presets, move your cursor (or drag on mobile) as a live obstacle, and <strong>click or tap
+        inside the canvas</strong> to pin static obstacles. Agents highlight in <strong class="text-accent">amber</strong>
+        whenever the CBF safety filter modifies their nominal velocity.
       </p>
     </header>
 
     <div class="sim-frame card">
       <div class="sim-bar mono">
-        <span class="sim-title">CBF-QP · Single-Integrator Swarm</span>
+        <span class="sim-title">CBF-QP · Multi-Agent Safety Filter</span>
         <div class="telemetry" aria-live="polite">
           <span>active QP: <strong id="stat-interventions" class="text-accent">0</strong></span>
           <span>h_min: <strong id="stat-hmin">∞</strong></span>
@@ -37,27 +38,61 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>
       </div>
 
+      <!-- Live Forward-Invariance Sparkline: h_min(t) -->
+      <div class="sparkline-strip">
+        <div class="sparkline-meta mono">
+          <span class="spark-title">Live Forward Invariance · <code>h_min(t)</code></span>
+          <span class="spark-status" id="spark-status">SAFE · h ≥ 0</span>
+        </div>
+        <div class="sparkline-canvas-wrap" id="sparkline-wrap">
+          <canvas id="hmin-canvas" aria-label="Live plot of minimum barrier function value h_min over time"></canvas>
+        </div>
+      </div>
+
       <div class="controls">
+        <!-- Nominal Controller Selector -->
+        <div class="presets-bar">
+          <span class="presets-label mono">Nominal control</span>
+          <div class="presets-group" role="group" aria-label="Nominal controller mode">
+            <button type="button" class="pill-btn mode-btn active" data-nominal="antipodal">Antipodal Swap</button>
+            <button type="button" class="pill-btn mode-btn" data-nominal="flow">Flow Field</button>
+            <button type="button" class="pill-btn mode-btn" data-nominal="orbit">Formation Orbit</button>
+            <button type="button" class="pill-btn mode-btn" data-nominal="wander">Random Wander</button>
+          </div>
+        </div>
+
+        <!-- 1-Click Scenario Presets -->
+        <div class="presets-bar">
+          <span class="presets-label mono">Scenario presets</span>
+          <div class="presets-group" role="group" aria-label="Simulation scenario presets">
+            <button type="button" class="pill-btn preset-btn active" data-preset="antipodal">Antipodal Ring</button>
+            <button type="button" class="pill-btn preset-btn" data-preset="corridor">Narrow Corridor</button>
+            <button type="button" class="pill-btn preset-btn" data-preset="dense">Dense Obstacle Field</button>
+            <button type="button" class="pill-btn preset-btn" data-preset="aggressive">Aggressive α</button>
+            <button type="button" class="pill-btn preset-btn" data-preset="conservative">Conservative α</button>
+          </div>
+        </div>
+
         <div class="sliders-grid">
           <div class="slider-row">
             <label class="mono" for="sl-agents">Agents</label>
-            <input type="range" id="sl-agents" min="5" max="90" value="32" step="1" />
-            <span class="sv mono" id="sv-agents">32</span>
+            <input type="range" id="sl-agents" min="6" max="54" value="14" step="2" />
+            <span class="sv mono" id="sv-agents">14</span>
           </div>
           <div class="slider-row">
             <label class="mono" for="sl-speed">Nominal speed</label>
-            <input type="range" id="sl-speed" min="0.25" max="3.0" value="1.25" step="0.125" />
-            <span class="sv mono" id="sv-speed">1.250</span>
+            <input type="range" id="sl-speed" min="0.4" max="2.6" value="1.3" step="0.1" />
+            <span class="sv mono" id="sv-speed">1.30</span>
           </div>
           <div class="slider-row">
             <label class="mono" for="sl-radius">Obstacle radius</label>
-            <input type="range" id="sl-radius" min="30" max="180" value="95" step="5" />
-            <span class="sv mono" id="sv-radius">95</span>
+            <input type="range" id="sl-radius" min="30" max="150" value="75" step="5" />
+            <span class="sv mono" id="sv-radius">75</span>
           </div>
           <div class="slider-row">
             <label class="mono" for="sl-alpha">Alpha (CBF gain)</label>
-            <input type="range" id="sl-alpha" min="0.2" max="10.0" value="2.0" step="0.1" />
-            <span class="sv mono" id="sv-alpha">2.0</span>
+            <input type="range" id="sl-alpha" min="0.3" max="8.0" value="1.8" step="0.1" />
+            <span class="sv mono" id="sv-alpha">1.8</span>
           </div>
         </div>
 
@@ -101,25 +136,27 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <h3>2. Forward Invariance Condition</h3>
           <p class="text-dim">
             To keep agents outside the obstacle, we require <code>ḣ(x, u) + α · h(x) ≥ 0</code>,
-            where <code>∇h = (x − o) / ‖x − o‖</code>. Larger <code>α</code> lets agents pass closer
+            where <code>∇h = (x − o) / ‖x − o‖</code>. Larger <code>α</code> lets agents skim closer
             before deflecting; smaller <code>α</code> yields earlier, gentler avoidance.
           </p>
           <div class="eq mono">∇h · u + α · h(x) ≥ 0</div>
         </div>
 
         <div class="math-wide">
-          <h3>3. Minimum-Norm QP &amp; Closed-Form Projection</h3>
+          <h3>3. Minimum-Norm QP &amp; Iterative Multi-Constraint Projection</h3>
           <p class="text-dim">
-            Given each agent's desired wander velocity <code>u_nom</code>, we solve for the closest
-            safe velocity <code>u* = argmin ‖u − u_nom‖²</code> subject to the linear CBF constraint.
-            Letting <code>φ = ∇h · u_nom + α · h(x)</code>: if <code>φ ≥ 0</code>, the nominal control
-            is already safe (<code>u* = u_nom</code>); otherwise the exact KKT solution projects onto
-            the safe boundary:
+            Given each agent's nominal velocity <code>u_nom</code> (from the selected goal-seeking, flow,
+            orbit, or wander controller), we solve for the closest safe velocity
+            <code>u* = argmin ‖u − u_nom‖²</code> subject to all active obstacle, arena-boundary, and
+            symmetric pairwise agent-agent CBF constraints. Letting <code>φ = ∇h · u_nom + α · h(x)</code>:
+            if <code>φ ≥ 0</code>, the nominal control is safe (<code>u* = u_nom</code>); otherwise the
+            exact KKT projection removes the violating inward component:
           </p>
           <div class="eq mono">u* = u_nom − φ · ∇h</div>
           <p class="text-dim" style="margin-top: 0.75rem;">
             In my Georgia Tech PhD research, we generalize this to <strong>High-Order CBFs (HOCBFs)</strong>
-            and privacy-preserving auction allocation across multi-agent teams.
+            for 3D Urban Air Mobility fleets in <a href="/research#kamaji-uam">Kamaji</a> and privacy-preserving
+            auction allocation validated on Georgia Tech's Robotarium.
             <a href="/research">Read the research &amp; IEEE TCNS preprint →</a>
           </p>
         </div>
@@ -133,6 +170,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const ctx = canvas.getContext('2d')!;
   const terminalBody = document.getElementById('terminal-body')!;
 
+  const sparkCanvas = document.getElementById('hmin-canvas') as HTMLCanvasElement;
+  const sparkCtx = sparkCanvas.getContext('2d')!;
+  const sparkWrap = document.getElementById('sparkline-wrap')!;
+  const sparkStatus = document.getElementById('spark-status')!;
+  const presetBtns = document.querySelectorAll<HTMLButtonElement>('.preset-btn');
+  const nominalBtns = document.querySelectorAll<HTMLButtonElement>('.mode-btn');
+
   const statInterventions = document.getElementById('stat-interventions')!;
   const statHmin = document.getElementById('stat-hmin')!;
   const statPinned = document.getElementById('stat-pinned')!;
@@ -144,18 +188,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const clearObsBtn = document.getElementById('clear-obs-btn')!;
   const resetBtn = document.getElementById('reset-btn')!;
 
-  const DEFAULTS = { agents: 32, speed: 1.25, radius: 95, alpha: 2.0 };
+  type NominalMode = 'antipodal' | 'flow' | 'orbit' | 'wander';
+
+  const DEFAULTS = { agents: 14, speed: 1.3, radius: 75, alpha: 1.8 };
   let numAgents = DEFAULTS.agents;
   let nominalSpeed = DEFAULTS.speed;
   let obstacleRadius = DEFAULTS.radius;
   let alpha = DEFAULTS.alpha;
+  let nominalMode: NominalMode = 'antipodal';
   let showVectors = true;
   let pairwiseCbf = true;
   let paused = false;
 
-  const SAFETY_MARGIN = 18;
+  const SAFETY_MARGIN = 14;
   const AGENT_SAFE_DIST = 26;
-  const CONNECTION_DIST = 115;
+  const WALL_PAD = 14;
+  const CONNECTION_DIST = 110;
+  const SUBSTEPS = 4;
+  const PROJ_ITERS = 14;
 
   interface StaticObstacle { x: number; y: number; r: number; }
   let staticObstacles: StaticObstacle[] = [];
@@ -167,26 +217,269 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     alpha:  { input: document.getElementById('sl-alpha') as HTMLInputElement,  display: document.getElementById('sv-alpha')! },
   };
 
-  function syncFromSliders() {
+  let primaryColor = '#1d4ed8';
+  let primaryRgb = '29, 78, 216';
+  let accentColor = '#b45309';
+  let accentRgb = '180, 83, 9';
+  let bgRgb = '250, 249, 245';
+  let isDarkMode = false;
+
+  let cw = 0;
+  let ch = 0;
+  let sw = 0;
+  let sh = 0;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const H_HISTORY_MAX = 220;
+  const hHistory: number[] = [];
+
+  interface Agent {
+    x: number; y: number;
+    vx: number; vy: number;
+    unomX: number; unomY: number;
+    gx: number; gy: number;
+    orbitR: number; orbitDir: number;
+    targetAngle: number;
+    intervened: boolean;
+    heat: number;
+  }
+
+  let agents: Agent[] = [];
+
+  function isPointSafe(x: number, y: number, existing: Agent[], minAgentSep = AGENT_SAFE_DIST + 8): boolean {
+    if (x < WALL_PAD + 4 || x > cw - WALL_PAD - 4 || y < WALL_PAD + 4 || y > ch - WALL_PAD - 4) return false;
+    for (const obs of staticObstacles) {
+      if (Math.hypot(x - obs.x, y - obs.y) < obs.r + SAFETY_MARGIN + 8) return false;
+    }
+    for (const other of existing) {
+      if (Math.hypot(x - other.x, y - other.y) < minAgentSep) return false;
+    }
+    return true;
+  }
+
+  function spawnSafePoint(existing: Agent[], xMin = WALL_PAD + 10, xMax = cw - WALL_PAD - 10): [number, number] {
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const x = xMin + Math.random() * Math.max(10, xMax - xMin);
+      const y = WALL_PAD + 10 + Math.random() * Math.max(10, ch - 2 * WALL_PAD - 20);
+      if (isPointSafe(x, y, existing, AGENT_SAFE_DIST + 8)) return [x, y];
+    }
+    // Relaxed fallback
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const x = xMin + Math.random() * Math.max(10, xMax - xMin);
+      const y = WALL_PAD + 10 + Math.random() * Math.max(10, ch - 2 * WALL_PAD - 20);
+      if (isPointSafe(x, y, existing, AGENT_SAFE_DIST + 2)) return [x, y];
+    }
+    return [xMin + Math.random() * Math.max(10, xMax - xMin), ch * 0.5];
+  }
+
+  function assignAntipodalRing(count: number) {
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+    const maxR = Math.min(cw, ch) * 0.41;
+    // Keep ring spacing comfortably above AGENT_SAFE_DIST
+    const r = Math.max(70, maxR);
+    agents = [];
+    for (let i = 0; i < count; i++) {
+      const theta = (2 * Math.PI * i) / count;
+      const sx = cx + Math.cos(theta) * r;
+      const sy = cy + Math.sin(theta) * r;
+      // Small 0.06 rad goal offset breaks exact head-on symmetry, matching the TCNS paper
+      const gTheta = theta + Math.PI + 0.06;
+      const gx = cx + Math.cos(gTheta) * r;
+      const gy = cy + Math.sin(gTheta) * r;
+      agents.push({
+        x: sx, y: sy,
+        vx: 0, vy: 0,
+        unomX: 0, unomY: 0,
+        gx, gy,
+        orbitR: r * (0.55 + (i % 3) * 0.18),
+        orbitDir: i % 2 === 0 ? 1 : -1,
+        targetAngle: theta + Math.PI,
+        intervened: false,
+        heat: 0,
+      });
+    }
+  }
+
+  function initAgents() {
+    if (cw <= 0 || ch <= 0) return;
+    if (nominalMode === 'antipodal') {
+      assignAntipodalRing(numAgents);
+      return;
+    }
+
+    agents = [];
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+    const baseR = Math.min(cw, ch);
+
+    for (let i = 0; i < numAgents; i++) {
+      const [x, y] = spawnSafePoint(agents);
+      const angle = Math.random() * Math.PI * 2;
+      const ringIdx = i % 3;
+      const orbitR = baseR * (0.20 + ringIdx * 0.11);
+      agents.push({
+        x, y,
+        vx: nominalMode === 'flow' ? nominalSpeed * 0.7 : Math.cos(angle) * 0.4,
+        vy: nominalMode === 'flow' ? 0 : Math.sin(angle) * 0.4,
+        unomX: 0, unomY: 0,
+        gx: cx + Math.cos(angle + Math.PI) * baseR * 0.38,
+        gy: cy + Math.sin(angle + Math.PI) * baseR * 0.38,
+        orbitR,
+        orbitDir: ringIdx === 1 ? -1 : 1,
+        targetAngle: angle,
+        intervened: false,
+        heat: 0,
+      });
+    }
+  }
+
+  function syncFromSliders(reinitIfAntipodal = false) {
     const newCount = parseInt(sliders.agents.input.value);
     nominalSpeed = parseFloat(sliders.speed.input.value);
     obstacleRadius = parseFloat(sliders.radius.input.value);
     alpha = parseFloat(sliders.alpha.input.value);
 
     sliders.agents.display.textContent = String(newCount);
-    sliders.speed.display.textContent = nominalSpeed.toFixed(3);
+    sliders.speed.display.textContent = nominalSpeed.toFixed(2);
     sliders.radius.display.textContent = String(obstacleRadius);
     sliders.alpha.display.textContent = alpha.toFixed(1);
 
-    if (newCount > numAgents) {
-      for (let i = numAgents; i < newCount; i++) agents.push(createAgent());
-    } else if (newCount < numAgents) {
-      agents.length = newCount;
-    }
+    const countChanged = newCount !== numAgents;
     numAgents = newCount;
+
+    if (countChanged) {
+      if (nominalMode === 'antipodal' || reinitIfAntipodal) {
+        initAgents();
+        hHistory.length = 0;
+      } else if (newCount > agents.length) {
+        const baseR = Math.min(cw, ch);
+        for (let i = agents.length; i < newCount; i++) {
+          const [x, y] = spawnSafePoint(agents);
+          const angle = Math.random() * Math.PI * 2;
+          const ringIdx = i % 3;
+          agents.push({
+            x, y,
+            vx: 0, vy: 0,
+            unomX: 0, unomY: 0,
+            gx: cw * 0.5, gy: ch * 0.5,
+            orbitR: baseR * (0.20 + ringIdx * 0.11),
+            orbitDir: ringIdx === 1 ? -1 : 1,
+            targetAngle: angle,
+            intervened: false,
+            heat: 0,
+          });
+        }
+      } else {
+        agents.length = newCount;
+      }
+    }
   }
 
-  for (const s of Object.values(sliders)) s.input.addEventListener('input', syncFromSliders);
+  function setNominalMode(mode: NominalMode, reinit = true) {
+    nominalMode = mode;
+    nominalBtns.forEach(b => b.classList.toggle('active', b.dataset.nominal === mode));
+    if (reinit) {
+      initAgents();
+      hHistory.length = 0;
+    }
+  }
+
+  function applyPreset(name: string) {
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+    staticObstacles = [];
+    paused = false;
+    pauseBtn.textContent = 'Pause';
+    chkVectors.checked = true;
+    chkPairwise.checked = true;
+    showVectors = true;
+    pairwiseCbf = true;
+
+    const w = cw || 800;
+    const h = ch || 450;
+
+    if (name === 'corridor') {
+      nominalMode = 'flow';
+      sliders.agents.input.value = '26';
+      sliders.speed.input.value = '1.4';
+      sliders.radius.input.value = '70';
+      sliders.alpha.input.value = '2.0';
+      const r = Math.min(w, h) * 0.135;
+      staticObstacles = [
+        { x: w * 0.42, y: h * 0.21, r },
+        { x: w * 0.42, y: h * 0.79, r },
+        { x: w * 0.58, y: h * 0.21, r },
+        { x: w * 0.58, y: h * 0.79, r },
+      ];
+    } else if (name === 'dense') {
+      nominalMode = 'flow';
+      sliders.agents.input.value = '30';
+      sliders.speed.input.value = '1.3';
+      sliders.radius.input.value = '60';
+      sliders.alpha.input.value = '1.9';
+      const r = Math.min(w, h) * 0.088;
+      staticObstacles = [
+        { x: w * 0.28, y: h * 0.30, r },
+        { x: w * 0.50, y: h * 0.24, r },
+        { x: w * 0.74, y: h * 0.32, r },
+        { x: w * 0.34, y: h * 0.72, r },
+        { x: w * 0.58, y: h * 0.68, r },
+        { x: w * 0.78, y: h * 0.74, r },
+      ];
+    } else if (name === 'aggressive') {
+      nominalMode = 'orbit';
+      sliders.agents.input.value = '22';
+      sliders.speed.input.value = '1.6';
+      sliders.radius.input.value = '75';
+      sliders.alpha.input.value = '7.5';
+      const r = Math.min(w, h) * 0.115;
+      staticObstacles = [
+        { x: w * 0.35, y: h * 0.50, r },
+        { x: w * 0.65, y: h * 0.50, r },
+      ];
+    } else if (name === 'conservative') {
+      nominalMode = 'orbit';
+      sliders.agents.input.value = '22';
+      sliders.speed.input.value = '1.3';
+      sliders.radius.input.value = '75';
+      sliders.alpha.input.value = '0.5';
+      const r = Math.min(w, h) * 0.115;
+      staticObstacles = [
+        { x: w * 0.35, y: h * 0.50, r },
+        { x: w * 0.65, y: h * 0.50, r },
+      ];
+    } else {
+      nominalMode = 'antipodal';
+      sliders.agents.input.value = String(DEFAULTS.agents);
+      sliders.speed.input.value = String(DEFAULTS.speed);
+      sliders.radius.input.value = String(DEFAULTS.radius);
+      sliders.alpha.input.value = String(DEFAULTS.alpha);
+    }
+
+    nominalBtns.forEach(b => b.classList.toggle('active', b.dataset.nominal === nominalMode));
+    statPinned.textContent = String(staticObstacles.length);
+    syncFromSliders(true);
+    initAgents();
+    hHistory.length = 0;
+  }
+
+  for (const s of Object.values(sliders)) {
+    s.input.addEventListener('input', () => {
+      presetBtns.forEach(b => b.classList.remove('active'));
+      syncFromSliders();
+    });
+  }
+
+  nominalBtns.forEach(b => {
+    b.addEventListener('click', () => {
+      presetBtns.forEach(pb => pb.classList.remove('active'));
+      setNominalMode((b.dataset.nominal as NominalMode) || 'antipodal', true);
+    });
+  });
+
+  presetBtns.forEach(b => {
+    b.addEventListener('click', () => applyPreset(b.dataset.preset || 'antipodal'));
+  });
+
   chkVectors.addEventListener('change', () => { showVectors = chkVectors.checked; });
   chkPairwise.addEventListener('change', () => { pairwiseCbf = chkPairwise.checked; });
 
@@ -200,33 +493,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     statPinned.textContent = '0';
   });
 
-  resetBtn.addEventListener('click', () => {
-    sliders.agents.input.value = String(DEFAULTS.agents);
-    sliders.speed.input.value = String(DEFAULTS.speed);
-    sliders.radius.input.value = String(DEFAULTS.radius);
-    sliders.alpha.input.value = String(DEFAULTS.alpha);
-    staticObstacles = [];
-    statPinned.textContent = '0';
-    paused = false;
-    pauseBtn.textContent = 'Pause';
-    chkVectors.checked = true;
-    chkPairwise.checked = true;
-    showVectors = true;
-    pairwiseCbf = true;
-    syncFromSliders();
-    initAgents();
-  });
-
-  let primaryColor = '#1d4ed8';
-  let primaryRgb = '29, 78, 216';
-  let accentColor = '#b45309';
-  let accentRgb = '180, 83, 9';
-  let bgRgb = '250, 249, 245';
-  let isDarkMode = false;
-
-  let cw = 0;
-  let ch = 0;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  resetBtn.addEventListener('click', () => applyPreset('antipodal'));
 
   function readThemeColors(clearNow = false) {
     const s = getComputedStyle(document.documentElement);
@@ -241,6 +508,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       ctx.fillStyle = `rgb(${bgRgb})`;
       ctx.fillRect(0, 0, cw, ch);
       draw();
+      drawSparkline();
     }
   }
   readThemeColors(false);
@@ -248,6 +516,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   function resizeCanvas() {
     const rect = terminalBody.getBoundingClientRect();
+    const prevW = cw;
     cw = rect.width;
     ch = rect.height;
     canvas.width = Math.floor(cw * dpr);
@@ -255,6 +524,88 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = `rgb(${bgRgb})`;
     ctx.fillRect(0, 0, cw, ch);
+
+    const sRect = sparkWrap.getBoundingClientRect();
+    sw = sRect.width;
+    sh = sRect.height;
+    sparkCanvas.width = Math.floor(sw * dpr);
+    sparkCanvas.height = Math.floor(sh * dpr);
+    sparkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (prevW === 0 && cw > 0) initAgents();
+    drawSparkline();
+  }
+
+  function drawSparkline() {
+    if (sw <= 0 || sh <= 0) return;
+    sparkCtx.clearRect(0, 0, sw, sh);
+
+    const padTop = 7;
+    const padBot = 10;
+    const minVal = -6;
+    const maxVal = 48;
+    const mapY = (v: number) => {
+      const clamped = Math.max(minVal, Math.min(maxVal, v));
+      const frac = (clamped - minVal) / (maxVal - minVal);
+      return sh - padBot - frac * (sh - padTop - padBot);
+    };
+
+    const yZero = mapY(0);
+
+    // Subtle unsafe band below h = 0
+    sparkCtx.fillStyle = `rgba(${accentRgb}, ${isDarkMode ? 0.14 : 0.09})`;
+    sparkCtx.fillRect(0, yZero, sw, sh - yZero);
+
+    // Dashed h = 0 safety boundary
+    sparkCtx.setLineDash([4, 4]);
+    sparkCtx.beginPath();
+    sparkCtx.moveTo(0, yZero);
+    sparkCtx.lineTo(sw, yZero);
+    sparkCtx.strokeStyle = `rgba(${accentRgb}, 0.72)`;
+    sparkCtx.lineWidth = 1;
+    sparkCtx.stroke();
+    sparkCtx.setLineDash([]);
+
+    sparkCtx.font = '600 10px "JetBrains Mono", monospace';
+    sparkCtx.fillStyle = accentColor;
+    sparkCtx.fillText('h = 0', 6, Math.max(11, yZero - 3));
+
+    if (hHistory.length < 2) return;
+
+    const stepX = sw / (H_HISTORY_MAX - 1);
+    const startX = sw - (hHistory.length - 1) * stepX;
+
+    sparkCtx.beginPath();
+    sparkCtx.moveTo(startX, yZero);
+    for (let i = 0; i < hHistory.length; i++) {
+      sparkCtx.lineTo(startX + i * stepX, mapY(hHistory[i]));
+    }
+    sparkCtx.lineTo(startX + (hHistory.length - 1) * stepX, yZero);
+    sparkCtx.closePath();
+    const areaGrad = sparkCtx.createLinearGradient(0, padTop, 0, yZero);
+    areaGrad.addColorStop(0, `rgba(${primaryRgb}, ${isDarkMode ? 0.28 : 0.2})`);
+    areaGrad.addColorStop(1, `rgba(${primaryRgb}, 0.02)`);
+    sparkCtx.fillStyle = areaGrad;
+    sparkCtx.fill();
+
+    sparkCtx.beginPath();
+    for (let i = 0; i < hHistory.length; i++) {
+      const px = startX + i * stepX;
+      const py = mapY(hHistory[i]);
+      if (i === 0) sparkCtx.moveTo(px, py);
+      else sparkCtx.lineTo(px, py);
+    }
+    sparkCtx.strokeStyle = primaryColor;
+    sparkCtx.lineWidth = 1.65;
+    sparkCtx.stroke();
+
+    const lastVal = hHistory[hHistory.length - 1];
+    const lx = startX + (hHistory.length - 1) * stepX;
+    const ly = mapY(lastVal);
+    sparkCtx.beginPath();
+    sparkCtx.arc(lx - 1.5, ly, 3, 0, Math.PI * 2);
+    sparkCtx.fillStyle = lastVal < 0 ? accentColor : primaryColor;
+    sparkCtx.fill();
   }
 
   const ro = new ResizeObserver(resizeCanvas);
@@ -263,9 +614,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   let mouseX = -9999;
   let mouseY = -9999;
-  let virtualAngle = 0;
-  let hasTouch = false;
-  const isMobile = window.innerWidth < 768;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchMoved = false;
 
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -275,159 +626,290 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   canvas.addEventListener('mouseleave', () => { mouseX = -9999; mouseY = -9999; });
 
-  canvas.addEventListener('click', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+  function togglePinnedObstacle(x: number, y: number) {
     const existingIdx = staticObstacles.findIndex(o => Math.hypot(o.x - x, o.y - y) <= o.r);
-    if (existingIdx !== -1) staticObstacles.splice(existingIdx, 1);
-    else {
-      staticObstacles.push({ x, y, r: Math.max(32, obstacleRadius * 0.58) });
+    if (existingIdx !== -1) {
+      staticObstacles.splice(existingIdx, 1);
+    } else {
+      const r = Math.max(30, obstacleRadius * 0.56);
+      staticObstacles.push({ x, y, r });
       if (staticObstacles.length > 8) staticObstacles.shift();
+      // Gently push any agent directly under a newly pinned obstacle out to the safe boundary
+      const safeR = r + SAFETY_MARGIN * 0.8 + 4;
+      for (const a of agents) {
+        const dx = a.x - x;
+        const dy = a.y - y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < safeR) {
+          const ang = dist > 0.001 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+          a.x = Math.max(WALL_PAD, Math.min(cw - WALL_PAD, x + Math.cos(ang) * safeR));
+          a.y = Math.max(WALL_PAD, Math.min(ch - WALL_PAD, y + Math.sin(ang) * safeR));
+        }
+      }
     }
     statPinned.textContent = String(staticObstacles.length);
+  }
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    togglePinnedObstacle(e.clientX - rect.left, e.clientY - rect.top);
   });
 
-  canvas.addEventListener('touchstart', (e) => { hasTouch = true; updateTouch(e); }, { passive: true });
-  canvas.addEventListener('touchmove', (e) => { updateTouch(e); }, { passive: true });
-  canvas.addEventListener('touchend', () => { hasTouch = false; mouseX = -9999; mouseY = -9999; });
-
-  function updateTouch(e: TouchEvent) {
+  // Smooth touch drag = live obstacle; short tap = pin/remove obstacle
+  canvas.addEventListener('touchstart', (e) => {
     const rect = canvas.getBoundingClientRect();
     const t = e.touches[0];
-    mouseX = t.clientX - rect.left;
-    mouseY = t.clientY - rect.top;
-  }
+    touchStartX = t.clientX - rect.left;
+    touchStartY = t.clientY - rect.top;
+    touchMoved = false;
+    mouseX = touchStartX;
+    mouseY = touchStartY;
+  }, { passive: true });
 
-  interface Agent {
-    x: number; y: number; vx: number; vy: number;
-    unomX: number; unomY: number; targetAngle: number;
-    intervened: boolean; heat: number;
-  }
+  canvas.addEventListener('touchmove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    const tx = t.clientX - rect.left;
+    const ty = t.clientY - rect.top;
+    if (Math.hypot(tx - touchStartX, ty - touchStartY) > 10) touchMoved = true;
+    mouseX = tx;
+    mouseY = ty;
+  }, { passive: true });
 
-  let agents: Agent[] = [];
-
-  function createAgent(): Agent {
-    const angle = Math.random() * Math.PI * 2;
-    return {
-      x: Math.random() * (cw || 600),
-      y: Math.random() * (ch || 400),
-      vx: Math.cos(angle) * 0.6, vy: Math.sin(angle) * 0.6,
-      unomX: Math.cos(angle) * 0.6, unomY: Math.sin(angle) * 0.6,
-      targetAngle: angle, intervened: false, heat: 0,
-    };
-  }
-
-  function initAgents() {
-    agents = [];
-    for (let i = 0; i < numAgents; i++) agents.push(createAgent());
-  }
-
-  function getPrimaryObstacle(): [number, number] {
-    if (isMobile && !hasTouch) {
-      virtualAngle += 0.006;
-      return [cw / 2 + Math.cos(virtualAngle) * cw * 0.24, ch / 2 + Math.sin(virtualAngle * 0.7) * ch * 0.18];
-    }
-    return [mouseX, mouseY];
-  }
+  canvas.addEventListener('touchend', () => {
+    if (!touchMoved) togglePinnedObstacle(touchStartX, touchStartY);
+    mouseX = -9999;
+    mouseY = -9999;
+  });
 
   let obstacleX = -9999;
   let obstacleY = -9999;
   let frameInterventions = 0;
   let frameHmin = Infinity;
 
-  function applyCircleCBF(x: number, y: number, ux: number, uy: number, ox: number, oy: number, rSafe: number) {
-    const dx = x - ox;
-    const dy = y - oy;
-    const dist = Math.hypot(dx, dy);
-    const h = dist - rSafe;
-    if (dist > 0.001 && dist < rSafe * 3) {
-      const nx = dx / dist;
-      const ny = dy / dist;
-      const phi = ux * nx + uy * ny + (alpha / rSafe) * h;
-      if (phi < 0) return { ux: ux - phi * nx, uy: uy - phi * ny, intervened: true, h };
+  function computeNominal(agent: Agent): [number, number] {
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+
+    if (nominalMode === 'antipodal') {
+      const dx = agent.gx - agent.x;
+      const dy = agent.gy - agent.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1.5) return [0, 0];
+      const sp = Math.min(nominalSpeed, dist * 0.09);
+      return [(dx / dist) * sp, (dy / dist) * sp];
     }
-    return { ux, uy, intervened: false, h };
+
+    if (nominalMode === 'flow') {
+      // Steady left -> right stream with gentle centering pull away from top/bottom walls
+      const yPull = (cy - agent.y) * 0.0012;
+      return [nominalSpeed, Math.max(-nominalSpeed * 0.35, Math.min(nominalSpeed * 0.35, yPull))];
+    }
+
+    if (nominalMode === 'orbit') {
+      const dx = agent.x - cx;
+      const dy = agent.y - cy;
+      const r = Math.max(12, Math.hypot(dx, dy));
+      const rx = dx / r;
+      const ry = dy / r;
+      const tx = -ry * agent.orbitDir;
+      const ty = rx * agent.orbitDir;
+      const radialErr = agent.orbitR - r;
+      let ux = tx * nominalSpeed + rx * radialErr * 0.028;
+      let uy = ty * nominalSpeed + ry * radialErr * 0.028;
+      const sp = Math.hypot(ux, uy);
+      if (sp > nominalSpeed && sp > 0) { ux = (ux / sp) * nominalSpeed; uy = (uy / sp) * nominalSpeed; }
+      return [ux, uy];
+    }
+
+    // Random wander
+    agent.targetAngle += (Math.random() - 0.5) * 0.22;
+    let ux = agent.vx + Math.cos(agent.targetAngle) * 0.06;
+    let uy = agent.vy + Math.sin(agent.targetAngle) * 0.06;
+    const sp = Math.hypot(ux, uy);
+    if (sp > nominalSpeed && sp > 0) { ux = (ux / sp) * nominalSpeed; uy = (uy / sp) * nominalSpeed; }
+    return [ux, uy];
   }
 
-  function update() {
+  function stepPhysics() {
+    const dt = 1 / SUBSTEPS;
     const rSafePrimary = obstacleRadius + SAFETY_MARGIN;
-    const [ox, oy] = getPrimaryObstacle();
-    obstacleX = ox;
-    obstacleY = oy;
+    obstacleX = mouseX;
+    obstacleY = mouseY;
 
-    frameInterventions = 0;
-    frameHmin = Infinity;
+    // Effective discrete-time CBF gain: keep alpha * dt <= 0.85 so Euler stepping never overshoots h = 0
+    const alphaObs = Math.min(alpha / 55, 0.72 / dt);
+    const alphaPair = Math.min(alpha / 22, 0.75 / dt);
+    const alphaWall = 0.45 / dt;
 
+    // 1. Compute nominal controls for every agent
+    const uX = new Float64Array(agents.length);
+    const uY = new Float64Array(agents.length);
+    const intervened = new Uint8Array(agents.length);
+
+    let arrivedCount = 0;
     for (let i = 0; i < agents.length; i++) {
-      const agent = agents[i];
-      agent.targetAngle += (Math.random() - 0.5) * 0.28;
-      let ux = agent.vx + Math.cos(agent.targetAngle) * 0.055;
-      let uy = agent.vy + Math.sin(agent.targetAngle) * 0.055;
-
-      const uNomSpeed = Math.hypot(ux, uy);
-      if (uNomSpeed > nominalSpeed && uNomSpeed > 0) {
-        ux = (ux / uNomSpeed) * nominalSpeed;
-        uy = (uy / uNomSpeed) * nominalSpeed;
+      const a = agents[i];
+      const [nx, ny] = computeNominal(a);
+      a.unomX = nx;
+      a.unomY = ny;
+      uX[i] = nx;
+      uY[i] = ny;
+      if (nominalMode === 'antipodal' && Math.hypot(a.gx - a.x, a.gy - a.y) < 16) {
+        arrivedCount++;
       }
+    }
 
-      agent.unomX = ux;
-      agent.unomY = uy;
-      let intervened = false;
-
-      if (ox !== -9999) {
-        const res = applyCircleCBF(agent.x, agent.y, ux, uy, ox, oy, rSafePrimary);
-        ux = res.ux; uy = res.uy;
-        if (res.intervened) intervened = true;
-        if (res.h < frameHmin) frameHmin = res.h;
+    // Flip antipodal targets once nearly everyone reaches their opposite spot
+    if (nominalMode === 'antipodal' && agents.length > 0 && arrivedCount >= Math.ceil(agents.length * 0.9)) {
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+      for (const a of agents) {
+        const curTheta = Math.atan2(a.y - cy, a.x - cx);
+        const r = Math.max(70, Math.min(cw, ch) * 0.41);
+        const nextTheta = curTheta + Math.PI + 0.06;
+        a.gx = cx + Math.cos(nextTheta) * r;
+        a.gy = cy + Math.sin(nextTheta) * r;
       }
+    }
 
-      for (const obs of staticObstacles) {
-        const res = applyCircleCBF(agent.x, agent.y, ux, uy, obs.x, obs.y, obs.r + SAFETY_MARGIN * 0.7);
-        ux = res.ux; uy = res.uy;
-        if (res.intervened) intervened = true;
-        if (res.h < frameHmin) frameHmin = res.h;
-      }
+    // 2. Iterative Gauss-Seidel CBF-QP projection across all active constraints
+    for (let iter = 0; iter < PROJ_ITERS; iter++) {
+      // Static + cursor obstacles + arena boundary walls
+      for (let i = 0; i < agents.length; i++) {
+        const a = agents[i];
 
-      if (pairwiseCbf) {
-        for (let j = 0; j < agents.length; j++) {
-          if (i === j) continue;
-          const other = agents[j];
-          const adx = agent.x - other.x;
-          const ady = agent.y - other.y;
-          const adist = Math.hypot(adx, ady);
-          if (adist > 0.001 && adist < AGENT_SAFE_DIST * 2.2) {
-            const nx = adx / adist;
-            const ny = ady / adist;
-            const h = adist - AGENT_SAFE_DIST;
-            const relDot = (ux - other.vx) * nx + (uy - other.vy) * ny;
-            const phi = relDot + (alpha / AGENT_SAFE_DIST) * 0.5 * h;
+        if (obstacleX !== -9999) {
+          const dx = a.x - obstacleX;
+          const dy = a.y - obstacleY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.001 && dist < rSafePrimary * 2.8) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const h = dist - rSafePrimary;
+            const phi = uX[i] * nx + uY[i] * ny + alphaObs * h;
             if (phi < 0) {
-              ux -= 0.5 * phi * nx;
-              uy -= 0.5 * phi * ny;
-              intervened = true;
+              uX[i] -= phi * nx;
+              uY[i] -= phi * ny;
+              intervened[i] = 1;
+            }
+          }
+        }
+
+        for (const obs of staticObstacles) {
+          const rSafe = obs.r + SAFETY_MARGIN * 0.8;
+          const dx = a.x - obs.x;
+          const dy = a.y - obs.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.001 && dist < rSafe * 2.8) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const h = dist - rSafe;
+            const phi = uX[i] * nx + uY[i] * ny + alphaObs * h;
+            if (phi < 0) {
+              uX[i] -= phi * nx;
+              uY[i] -= phi * ny;
+              intervened[i] = 1;
+            }
+          }
+        }
+
+        // Arena wall CBFs (skip right wall for flow mode so agents stream smoothly off-screen)
+        const hTop = a.y - WALL_PAD;
+        if (hTop < 36 && uY[i] + alphaWall * hTop < 0) uY[i] = -alphaWall * hTop;
+        const hBot = ch - WALL_PAD - a.y;
+        if (hBot < 36 && -uY[i] + alphaWall * hBot < 0) uY[i] = alphaWall * hBot;
+        if (nominalMode !== 'flow') {
+          const hLeft = a.x - WALL_PAD;
+          if (hLeft < 36 && uX[i] + alphaWall * hLeft < 0) uX[i] = -alphaWall * hLeft;
+          const hRight = cw - WALL_PAD - a.x;
+          if (hRight < 36 && -uX[i] + alphaWall * hRight < 0) uX[i] = alphaWall * hRight;
+        }
+      }
+
+      // Symmetric pairwise agent-agent CBF projection with discrete-time Euler margin
+      if (pairwiseCbf) {
+        const pairMargin = 0.6;
+        for (let i = 0; i < agents.length; i++) {
+          for (let j = i + 1; j < agents.length; j++) {
+            const dx = agents[i].x - agents[j].x;
+            const dy = agents[i].y - agents[j].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0.001 && dist < AGENT_SAFE_DIST * 2.4) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const h = dist - (AGENT_SAFE_DIST + pairMargin);
+              const relDot = (uX[i] - uX[j]) * nx + (uY[i] - uY[j]) * ny;
+              const phi = relDot + alphaPair * h;
+              if (phi < 0) {
+                const corr = 0.5 * phi;
+                uX[i] -= corr * nx;
+                uY[i] -= corr * ny;
+                uX[j] += corr * nx;
+                uY[j] += corr * ny;
+                intervened[i] = 1;
+                intervened[j] = 1;
+              }
             }
           }
         }
       }
-
-      agent.intervened = intervened;
-      if (intervened) { frameInterventions++; agent.heat = Math.min(1, agent.heat + 0.4); }
-      else agent.heat = Math.max(0, agent.heat - 0.06);
-
-      agent.vx = ux; agent.vy = uy;
-      agent.x += agent.vx; agent.y += agent.vy;
-
-      if (agent.x < 0) agent.x += cw;
-      if (agent.x > cw) agent.x -= cw;
-      if (agent.y < 0) agent.y += ch;
-      if (agent.y > ch) agent.y -= ch;
     }
+
+    // 3. Integrate positions & evaluate post-step h_min
+    frameInterventions = 0;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      a.vx = uX[i];
+      a.vy = uY[i];
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.intervened = intervened[i] === 1;
+      if (a.intervened) {
+        frameInterventions++;
+        a.heat = Math.min(1, a.heat + 0.35 * dt);
+      } else {
+        a.heat = Math.max(0, a.heat - 0.08 * dt);
+      }
+
+      // Collision-free left-edge respawn in Flow Field mode
+      if (nominalMode === 'flow' && a.x > cw + 12) {
+        const others = agents.filter((_, idx) => idx !== i);
+        const [rx, ry] = spawnSafePoint(others, WALL_PAD + 4, WALL_PAD + 34);
+        a.x = rx;
+        a.y = ry;
+      }
+    }
+
+    // Measure exact minimum barrier value across obstacles + pairwise agents
+    let hMin = Infinity;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      if (obstacleX !== -9999) {
+        const h = Math.hypot(a.x - obstacleX, a.y - obstacleY) - rSafePrimary;
+        if (h < hMin) hMin = h;
+      }
+      for (const obs of staticObstacles) {
+        const h = Math.hypot(a.x - obs.x, a.y - obs.y) - (obs.r + SAFETY_MARGIN * 0.8);
+        if (h < hMin) hMin = h;
+      }
+      if (pairwiseCbf) {
+        for (let j = i + 1; j < agents.length; j++) {
+          const h = Math.hypot(a.x - agents[j].x, a.y - agents[j].y) - AGENT_SAFE_DIST;
+          if (h < hMin) hMin = h;
+        }
+      }
+    }
+    frameHmin = hMin;
+  }
+
+  function update() {
+    for (let s = 0; s < SUBSTEPS; s++) stepPhysics();
   }
 
   function drawObstacleCircle(x: number, y: number, r: number, rSafe: number, pinned: boolean) {
     const grad = ctx.createRadialGradient(x, y, r * 0.15, x, y, rSafe);
-    grad.addColorStop(0, pinned ? `rgba(${accentRgb}, 0.12)` : `rgba(${primaryRgb}, 0.1)`);
+    grad.addColorStop(0, pinned ? `rgba(${accentRgb}, 0.13)` : `rgba(${primaryRgb}, 0.1)`);
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.arc(x, y, rSafe, 0, Math.PI * 2); ctx.fill();
@@ -438,7 +920,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     ctx.lineWidth = 1.25; ctx.stroke();
 
     ctx.beginPath(); ctx.arc(x, y, rSafe, 0, Math.PI * 2);
-    ctx.strokeStyle = pinned ? `rgba(${accentRgb}, 0.25)` : `rgba(${primaryRgb}, 0.2)`;
+    ctx.strokeStyle = pinned ? `rgba(${accentRgb}, 0.26)` : `rgba(${primaryRgb}, 0.2)`;
     ctx.lineWidth = 1; ctx.stroke();
     ctx.setLineDash([]);
 
@@ -450,29 +932,48 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   function draw() {
-    ctx.fillStyle = `rgba(${bgRgb}, ${isDarkMode ? 0.22 : 0.3})`;
+    ctx.fillStyle = `rgba(${bgRgb}, ${isDarkMode ? 0.24 : 0.34})`;
     ctx.fillRect(0, 0, cw, ch);
 
-    if (numAgents <= 65) {
-      for (let i = 0; i < agents.length; i++) {
-        for (let j = i + 1; j < agents.length; j++) {
-          const dist = Math.hypot(agents[i].x - agents[j].x, agents[i].y - agents[j].y);
-          if (dist < CONNECTION_DIST) {
-            const a = (1 - dist / CONNECTION_DIST) * (isDarkMode ? 0.16 : 0.22);
-            const hot = Math.max(agents[i].heat, agents[j].heat);
-            ctx.strokeStyle = hot > 0.3 ? `rgba(${accentRgb}, ${a * 1.4})` : `rgba(${primaryRgb}, ${a})`;
-            ctx.lineWidth = 0.65;
-            ctx.beginPath();
-            ctx.moveTo(agents[i].x, agents[i].y);
-            ctx.lineTo(agents[j].x, agents[j].y);
-            ctx.stroke();
-          }
+    // Subtle reference guide for Antipodal Swap / Formation Orbit
+    if (nominalMode === 'antipodal') {
+      const r = Math.max(70, Math.min(cw, ch) * 0.41);
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(cw * 0.5, ch * 0.5, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${primaryRgb}, ${isDarkMode ? 0.14 : 0.16})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const a of agents) {
+        ctx.beginPath();
+        ctx.arc(a.gx, a.gy, 2.2, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${primaryRgb}, ${isDarkMode ? 0.28 : 0.32})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // Proximity graph links
+    for (let i = 0; i < agents.length; i++) {
+      for (let j = i + 1; j < agents.length; j++) {
+        const dist = Math.hypot(agents[i].x - agents[j].x, agents[i].y - agents[j].y);
+        if (dist < CONNECTION_DIST) {
+          const a = (1 - dist / CONNECTION_DIST) * (isDarkMode ? 0.16 : 0.22);
+          const hot = Math.max(agents[i].heat, agents[j].heat);
+          ctx.strokeStyle = hot > 0.3 ? `rgba(${accentRgb}, ${a * 1.4})` : `rgba(${primaryRgb}, ${a})`;
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(agents[i].x, agents[i].y);
+          ctx.lineTo(agents[j].x, agents[j].y);
+          ctx.stroke();
         }
       }
     }
 
-    for (const obs of staticObstacles) drawObstacleCircle(obs.x, obs.y, obs.r, obs.r + SAFETY_MARGIN * 0.7, true);
-    if (isMobile || obstacleX !== -9999) drawObstacleCircle(obstacleX, obstacleY, obstacleRadius, obstacleRadius + SAFETY_MARGIN, false);
+    for (const obs of staticObstacles) drawObstacleCircle(obs.x, obs.y, obs.r, obs.r + SAFETY_MARGIN * 0.8, true);
+    if (obstacleX !== -9999) drawObstacleCircle(obstacleX, obstacleY, obstacleRadius, obstacleRadius + SAFETY_MARGIN, false);
 
     const vecScale = 14;
     for (const agent of agents) {
@@ -498,7 +999,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
 
       ctx.beginPath();
-      ctx.arc(agent.x, agent.y, isHot ? 3.2 : 2.3, 0, Math.PI * 2);
+      ctx.arc(agent.x, agent.y, isHot ? 3.5 : 2.7, 0, Math.PI * 2);
       ctx.fillStyle = color;
       if (isDarkMode) { ctx.shadowColor = color; ctx.shadowBlur = isHot ? 9 : 5; }
       ctx.fill();
@@ -507,15 +1008,35 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   let frameCount = 0;
+  let sampleTick = 0;
   let fpsTimer = performance.now();
 
   function loop(now: number) {
-    if (!paused) { update(); draw(); }
+    if (!paused) {
+      update();
+      draw();
+      sampleTick++;
+      if (sampleTick % 2 === 0 && Number.isFinite(frameHmin)) {
+        hHistory.push(frameHmin);
+        if (hHistory.length > H_HISTORY_MAX) hHistory.shift();
+        drawSparkline();
+      }
+    }
     frameCount++;
     if (now - fpsTimer >= 250) {
       statFps.textContent = String(Math.round((frameCount * 1000) / (now - fpsTimer)));
       statInterventions.textContent = String(frameInterventions);
-      statHmin.textContent = Number.isFinite(frameHmin) ? `${frameHmin.toFixed(0)}px` : '∞';
+      statHmin.textContent = Number.isFinite(frameHmin) ? `${frameHmin >= 0 ? '+' : ''}${frameHmin.toFixed(1)}px` : '∞';
+      if (Number.isFinite(frameHmin)) {
+        const sign = frameHmin >= 0 ? '+' : '';
+        sparkStatus.textContent = frameHmin >= -0.05
+          ? `h_min = ${sign}${Math.max(0, frameHmin).toFixed(1)} px · SAFE`
+          : `h_min = ${frameHmin.toFixed(1)} px · RECOVERING`;
+        sparkStatus.classList.toggle('warn', frameHmin < -0.05);
+      } else {
+        sparkStatus.textContent = 'SAFE · h ≥ 0';
+        sparkStatus.classList.remove('warn');
+      }
       frameCount = 0;
       fpsTimer = now;
     }
@@ -529,7 +1050,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <style>
   .sim-header { margin-bottom: 1.75rem; }
-
   .sim-frame { overflow: hidden; }
 
   .sim-bar {
@@ -565,6 +1085,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     width: 100%;
     height: 100%;
     cursor: crosshair;
+    touch-action: none;
   }
 
   .canvas-legend {
@@ -588,9 +1109,98 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .dot.primary { background: var(--primary); }
   .dot.accent { background: var(--accent); }
 
-  .controls {
-    padding: 1.2rem 1.25rem;
+  /* Live h_min(t) Forward-Invariance Sparkline */
+  .sparkline-strip {
+    padding: 0.65rem 1.15rem 0.75rem;
     border-top: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+
+  .sparkline-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+
+  .spark-title { font-weight: 700; color: var(--text-strong); }
+  .spark-status { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .spark-status.warn { color: var(--accent); }
+
+  .sparkline-canvas-wrap {
+    height: 62px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    overflow: hidden;
+  }
+
+  #hmin-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .controls {
+    padding: 1.1rem 1.25rem 1.2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .presets-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.85rem;
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .presets-label {
+    font-size: 0.71rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    min-width: 118px;
+    flex-shrink: 0;
+  }
+
+  .presets-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pill-btn {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .pill-btn:hover {
+    color: var(--text-strong);
+    border-color: var(--border-strong);
+  }
+
+  .pill-btn.active {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.1);
+    font-weight: 600;
   }
 
   .sliders-grid {
@@ -654,7 +1264,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   .toggle-item input { accent-color: var(--primary); }
-
   .btn-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
   /* Math Section */
@@ -684,7 +1293,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   @media (max-width: 768px) {
     .canvas-wrap { aspect-ratio: 4 / 3; }
     .sliders-grid, .math-columns { grid-template-columns: 1fr; }
-    .controls { padding: 1rem; }
+    .controls { padding: 0.95rem; }
+    .presets-bar { flex-direction: column; align-items: stretch; gap: 0.45rem; }
+    .presets-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 0.15rem;
+    }
+    .presets-group::-webkit-scrollbar { display: none; }
+    .pill-btn { flex-shrink: 0; min-height: 36px; }
     .slider-row { flex-wrap: wrap; row-gap: 0.25rem; }
     .slider-row label { min-width: 0; flex: 1; }
     .slider-row input { order: 3; flex-basis: 100%; }

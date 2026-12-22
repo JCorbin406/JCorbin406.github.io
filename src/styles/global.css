@@ -394,7 +394,8 @@ html[data-mode="dark"] .btn-primary:hover {
 }
 
 @media (max-width: 768px) {
-  body { font-size: 0.93rem; }
-  .container { padding: calc(var(--nav-height) + 2rem) 1.15rem 3.5rem; }
-  .section { margin-bottom: 2.75rem; }
+  body { font-size: 0.93rem; -webkit-tap-highlight-color: transparent; }
+  .container { padding: calc(var(--nav-height) + 1.75rem) 1.1rem 3.25rem; }
+  .section { margin-bottom: 2.5rem; }
+  .btn { min-height: 40px; }
 }
