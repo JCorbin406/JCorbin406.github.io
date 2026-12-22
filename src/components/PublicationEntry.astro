@@ -4,31 +4,53 @@ interface Props {
   authors: string;
   venue: string;
   year: number;
+  type?: string;
+  featured?: boolean;
   link?: string;
+  abstract?: string;
   bibtex?: string;
-  badge?: string;
 }
 
-const { title, authors, venue, year, link, bibtex, badge } = Astro.props;
+const { title, authors, venue, year, type, featured = false, link, abstract, bibtex } = Astro.props;
+const authorHtml = authors.replace(/(J\.\s*Corbin)/g, '<strong>$1</strong>');
+const pubType = type || 'Paper';
+const isHighlight = pubType === 'Preprint' || pubType === 'Accepted';
+const linkLabel = link?.includes('arxiv') ? 'arXiv ↗' : link?.includes('doi.org') ? 'DOI ↗' : 'Paper ↗';
 ---
 
-<div class="pub-entry">
-  <div class="pub-title-row">
-    <div class="pub-title">
-      {link ? <a href={link} target="_blank" rel="noopener">{title} ↗</a> : title}
-    </div>
-    {badge && <span class="badge badge-amber">{badge}</span>}
+<div class:list={['pub-entry', { featured }]}>
+  <div class="pub-top">
+    <span class="pub-year mono">{year}</span>
+    <span class:list={['pub-type mono', { highlight: isHighlight }]}>{pubType}</span>
+    {featured && <span class="pub-flag mono">PhD Lead Paper</span>}
+    {link && (
+      <a href={link} target="_blank" rel="noopener" class="pub-link-pill mono">{linkLabel}</a>
+    )}
   </div>
-  <div class="pub-authors">{authors}</div>
-  <div class="pub-venue">{venue}, {year}</div>
-  {bibtex && (
-    <details class="pub-bibtex">
-      <summary class="text-dim">BibTeX</summary>
-      <div class="bib-wrap">
-        <button type="button" class="copy-btn bib-copy-btn" data-copy={bibtex}>[copy]</button>
-        <pre><code>{bibtex}</code></pre>
-      </div>
-    </details>
+  <div class="pub-title">
+    {link ? <a href={link} target="_blank" rel="noopener">{title}</a> : title}
+  </div>
+  <div class="pub-authors" set:html={authorHtml} />
+  <div class="pub-venue">{venue}</div>
+
+  {(abstract || bibtex) && (
+    <div class="pub-toggles">
+      {abstract && (
+        <details class="pub-details">
+          <summary class="mono">Abstract</summary>
+          <p class="pub-abstract text-dim">{abstract}</p>
+        </details>
+      )}
+      {bibtex && (
+        <details class="pub-details pub-bibtex">
+          <summary class="mono">BibTeX</summary>
+          <div class="bib-wrap">
+            <button type="button" class="copy-btn bib-copy-btn" data-copy={bibtex}>copy</button>
+            <pre><code>{bibtex}</code></pre>
+          </div>
+        </details>
+      )}
+    </div>
   )}
 </div>
 
@@ -37,108 +59,142 @@ const { title, authors, venue, year, link, bibtex, badge } = Astro.props;
     if (btn.dataset.bound) return;
     btn.dataset.bound = '1';
     btn.addEventListener('click', async () => {
-      const text = btn.getAttribute('data-copy') || '';
       try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = '[copied!]';
+        await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
+        btn.textContent = 'copied!';
         btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = '[copy]';
-          btn.classList.remove('copied');
-        }, 1600);
-      } catch {
-        btn.textContent = '[failed]';
-      }
+        setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1600);
+      } catch { btn.textContent = 'failed'; }
     });
   });
 </script>
 
 <style>
   .pub-entry {
-    padding: 1rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.12);
+    padding: 1.05rem 0;
+    border-bottom: 1px solid var(--border);
   }
 
-  .pub-entry:first-child {
-    padding-top: 0.25rem;
+  .pub-entry:first-child { padding-top: 0.15rem; }
+  .pub-entry:last-child { border-bottom: none; }
+
+  .pub-entry.featured {
+    padding: 1.05rem 1.15rem;
+    margin-bottom: 0.35rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: var(--radius-sm);
   }
 
-  .pub-entry:last-child {
-    border-bottom: none;
-    padding-bottom: 0.25rem;
-  }
-
-  .pub-title-row {
+  .pub-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .pub-year {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .pub-type {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.48rem;
+    border-radius: 4px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+
+  .pub-type.highlight {
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.1);
+    border-color: rgba(var(--accent-rgb), 0.28);
+  }
+
+  .pub-flag {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.48rem;
+    border-radius: 4px;
+    color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.08);
+    border: 1px solid rgba(var(--primary-rgb), 0.25);
+  }
+
+  .pub-link-pill {
+    font-size: 0.74rem;
+    font-weight: 700;
+    margin-left: auto;
   }
 
   .pub-title {
+    font-family: var(--font-display);
     font-weight: 700;
-    color: var(--green);
-    line-height: 1.45;
+    font-size: 1.03rem;
+    color: var(--text-strong);
+    line-height: 1.38;
+    margin-bottom: 0.25rem;
   }
 
-  .pub-title a {
-    color: var(--green);
-  }
+  .pub-title a { color: var(--text-strong); }
+  .pub-title a:hover { color: var(--primary); }
 
   .pub-authors {
-    font-size: 0.84rem;
-    color: var(--text);
-    margin-bottom: 0.2rem;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    margin-bottom: 0.15rem;
   }
 
   .pub-venue {
-    font-size: 0.8rem;
-    color: var(--text-dim);
+    font-size: 0.86rem;
+    color: var(--text-muted);
     font-style: italic;
   }
 
-  .pub-bibtex {
+  .pub-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.25rem;
     margin-top: 0.55rem;
   }
 
-  .pub-bibtex summary {
+  .pub-details { max-width: 100%; }
+  .pub-details[open] { flex-basis: 100%; }
+
+  .pub-details summary {
     cursor: pointer;
-    font-size: 0.78rem;
-    user-select: none;
+    font-size: 0.74rem;
+    color: var(--primary);
     width: fit-content;
+    user-select: none;
   }
 
-  .pub-bibtex summary:hover {
-    color: var(--green);
+  .pub-abstract {
+    margin: 0.5rem 0 0.15rem;
+    padding: 0.75rem 0.95rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    line-height: 1.6;
   }
 
-  .bib-wrap {
-    position: relative;
-    margin-top: 0.5rem;
-  }
-
-  .bib-copy-btn {
-    position: absolute;
-    top: 0.45rem;
-    right: 0.45rem;
-    z-index: 2;
-  }
+  .bib-wrap { position: relative; margin-top: 0.45rem; }
+  .bib-copy-btn { position: absolute; top: 0.45rem; right: 0.45rem; }
 
   .pub-bibtex pre {
-    padding: 0.8rem 4.8rem 0.8rem 0.85rem;
-    background: rgba(0, 0, 0, 0.38);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    padding: 0.8rem 4.5rem 0.8rem 0.85rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
     overflow-x: auto;
     font-size: 0.74rem;
     line-height: 1.55;
   }
 
-  .pub-bibtex pre code {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--text);
-  }
+  .pub-bibtex pre code { background: none; border: none; padding: 0; }
 </style>

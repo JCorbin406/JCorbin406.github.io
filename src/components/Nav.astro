@@ -6,60 +6,58 @@ interface Props {
 const { currentPath } = Astro.props;
 
 const links = [
-  { href: '/', label: 'home' },
-  { href: '/about', label: 'about' },
-  { href: '/ai-grand-prix', label: 'ai-gp', highlight: true },
-  { href: '/research', label: 'research' },
-  { href: '/projects', label: 'projects' },
-  { href: '/simulation', label: 'sim' },
-  { href: '/publications', label: 'pubs' },
-  { href: '/contact', label: 'contact' },
+  { href: '/', label: 'Home' },
+  { href: '/research', label: 'Research' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/simulation', label: 'Simulation' },
+  { href: '/about', label: 'About' },
 ];
 
 function isActive(href: string, current: string): boolean {
   if (href === '/') return current === '/' || current === '';
+  if (href === '/projects' && current.startsWith('/ai-grand-prix')) return true;
+  if (href === '/research' && current.startsWith('/publications')) return true;
+  if (href === '/about' && current.startsWith('/contact')) return true;
   return current.startsWith(href);
 }
 ---
 
 <nav class="nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <button
-      type="button"
-      class="nav-prompt"
-      id="nav-prompt-trigger"
-      title="Open interactive terminal (Ctrl+K)"
-      aria-label="Open interactive terminal palette"
-    >
-      <span class="text-green">jack</span><span class="text-dim">@</span><span class="text-green">corbin</span><span class="text-dim">:~$</span>
-      <span class="prompt-kbd">⌘K</span>
-    </button>
+    <a href="/" class="nav-brand">Jack Corbin</a>
 
     <ul class="nav-links" id="nav-links">
       {links.map(link => (
         <li>
           <a
             href={link.href}
-            class:list={[
-              'nav-link',
-              { active: isActive(link.href, currentPath), highlight: link.highlight && !isActive(link.href, currentPath) }
-            ]}
+            class:list={['nav-link', { active: isActive(link.href, currentPath) }]}
           >
-            [{link.label}]
+            {link.label}
           </a>
         </li>
       ))}
     </ul>
 
     <div class="nav-right">
-      <div class="theme-picker" id="theme-picker" role="group" aria-label="Color theme">
-        <button type="button" class="swatch" data-theme="green" style="--swatch: #00ff41" title="Phosphor Green" aria-label="Green theme"></button>
-        <button type="button" class="swatch" data-theme="cyan" style="--swatch: #00d4ff" title="Terminal Cyan" aria-label="Cyan theme"></button>
-        <button type="button" class="swatch" data-theme="red" style="--swatch: #ff2e55" title="Crimson Red" aria-label="Red theme"></button>
-        <button type="button" class="swatch" data-theme="purple" style="--swatch: #c964ff" title="Ultraviolet Purple" aria-label="Purple theme"></button>
-      </div>
+      <button
+        type="button"
+        class="mode-btn"
+        id="nav-mode-btn"
+        title="Switch light / dark mode"
+        aria-label="Toggle light or dark mode"
+      >
+        <span id="nav-mode-icon">☾</span>
+      </button>
 
-      <button type="button" class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+      <button
+        type="button"
+        class="hamburger"
+        id="hamburger"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+        aria-controls="nav-links"
+      >
         <span></span>
         <span></span>
         <span></span>
@@ -73,7 +71,8 @@ function isActive(href: string, current: string): boolean {
   const hamburger = document.getElementById('hamburger')!;
   const navLinks = document.getElementById('nav-links')!;
   const backdrop = document.getElementById('nav-backdrop')!;
-  const promptTrigger = document.getElementById('nav-prompt-trigger')!;
+  const modeBtn = document.getElementById('nav-mode-btn')!;
+  const modeIcon = document.getElementById('nav-mode-icon')!;
 
   function setMenuOpen(open: boolean) {
     hamburger.setAttribute('aria-expanded', String(open));
@@ -83,62 +82,33 @@ function isActive(href: string, current: string): boolean {
   }
 
   hamburger.addEventListener('click', () => {
-    const expanded = hamburger.getAttribute('aria-expanded') === 'true';
-    setMenuOpen(!expanded);
+    setMenuOpen(hamburger.getAttribute('aria-expanded') !== 'true');
   });
 
   backdrop.addEventListener('click', () => setMenuOpen(false));
   navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenuOpen(false)));
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && navLinks.classList.contains('open')) {
-      setMenuOpen(false);
-    }
+    if (e.key === 'Escape' && navLinks.classList.contains('open')) setMenuOpen(false);
   });
 
-  promptTrigger.addEventListener('click', () => {
-    setMenuOpen(false);
-    window.dispatchEvent(new CustomEvent('open-command-palette'));
-  });
-
-  // Theme picker
-  const picker = document.getElementById('theme-picker')!;
-  const swatches = picker.querySelectorAll<HTMLButtonElement>('.swatch');
-
-  function applyTheme(theme: string) {
-    if (theme === 'green') {
-      document.documentElement.removeAttribute('data-theme');
-      localStorage.removeItem('theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-    }
-    swatches.forEach(s => {
-      const isAct = s.dataset.theme === theme;
-      s.classList.toggle('active', isAct);
-      s.setAttribute('aria-pressed', String(isAct));
-    });
-    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+  function syncMode() {
+    const mode = document.documentElement.getAttribute('data-mode') || 'light';
+    modeIcon.textContent = mode === 'dark' ? '☀' : '☾';
   }
 
-  const initialTheme = document.documentElement.getAttribute('data-theme') || 'green';
-  swatches.forEach(s => {
-    const isAct = s.dataset.theme === initialTheme;
-    s.classList.toggle('active', isAct);
-    s.setAttribute('aria-pressed', String(isAct));
-  });
+  function toggleMode() {
+    const cur = document.documentElement.getAttribute('data-mode') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-mode', next);
+    localStorage.setItem('theme-mode', next);
+    syncMode();
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { mode: next } }));
+  }
 
-  swatches.forEach(swatch => {
-    swatch.addEventListener('click', () => {
-      applyTheme(swatch.dataset.theme!);
-    });
-  });
-
-  // Allow external scripts (like CommandPalette) to switch themes cleanly
-  window.addEventListener('set-theme', (e: Event) => {
-    const detail = (e as CustomEvent<{ theme: string }>).detail;
-    if (detail?.theme) applyTheme(detail.theme);
-  });
+  modeBtn.addEventListener('click', toggleMode);
+  window.addEventListener('toggle-mode', toggleMode);
+  syncMode();
 </script>
 
 <style>
@@ -148,176 +118,135 @@ function isActive(href: string, current: string): boolean {
     left: 0;
     right: 0;
     z-index: 120;
-    background: rgba(8, 11, 9, 0.9);
+    background: var(--nav-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--border);
     height: var(--nav-height);
   }
 
   .nav-inner {
-    max-width: 1160px;
+    max-width: 1020px;
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 1.5rem;
     height: 100%;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1.5rem;
   }
 
-  .nav-prompt {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.1rem;
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
+  .nav-brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text-strong);
+    letter-spacing: -0.02em;
     white-space: nowrap;
-    flex-shrink: 0;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    padding: 0.25rem 0.45rem;
-    cursor: pointer;
-    transition: border-color 0.18s, background 0.18s;
   }
 
-  .nav-prompt:hover {
-    border-color: var(--panel-border);
-    background: rgba(var(--primary-rgb), 0.07);
-  }
-
-  .prompt-kbd {
-    margin-left: 0.45rem;
-    font-size: 0.66rem;
-    color: var(--text-dim);
-    border: 1px solid var(--panel-border);
-    border-radius: 3px;
-    padding: 0.05rem 0.3rem;
-    background: rgba(var(--primary-rgb), 0.05);
+  .nav-brand:hover {
+    text-decoration: none;
+    color: var(--primary);
   }
 
   .nav-links {
     display: flex;
     list-style: none;
-    gap: 0.15rem;
+    gap: 0.3rem;
     align-items: center;
-    margin: 0 auto;
+    margin-left: auto;
   }
 
   .nav-link {
-    font-size: 0.81rem;
+    font-size: 0.9rem;
+    font-weight: 500;
     color: var(--text-dim);
-    padding: 0.3rem 0.42rem;
-    border-radius: 4px;
+    padding: 0.38rem 0.72rem;
+    border-radius: var(--radius-sm);
     white-space: nowrap;
-    transition: color 0.18s, text-shadow 0.18s, background 0.18s;
+    transition: color 0.15s, background 0.15s;
   }
 
   .nav-link:hover {
-    color: var(--green);
-    text-shadow: var(--glow-sm);
-    background: rgba(var(--primary-rgb), 0.07);
-  }
-
-  .nav-link.highlight {
-    color: var(--amber);
-  }
-
-  .nav-link.highlight:hover {
-    color: var(--amber);
-    text-shadow: var(--glow-amber);
-    background: rgba(var(--amber-rgb), 0.09);
+    color: var(--text-strong);
+    background: var(--surface-muted);
+    text-decoration: none;
   }
 
   .nav-link.active {
-    color: var(--green);
-    text-shadow: var(--glow-md);
-    background: rgba(var(--primary-rgb), 0.1);
+    color: var(--primary);
+    font-weight: 600;
+    background: rgba(var(--primary-rgb), 0.09);
   }
 
   .nav-right {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    margin-left: auto;
-    flex-shrink: 0;
+    gap: 0.5rem;
   }
 
-  .theme-picker {
-    display: flex;
-    gap: 7px;
+  .mode-btn {
+    display: inline-flex;
     align-items: center;
-  }
-
-  .swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    background: var(--swatch);
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 0.95rem;
     cursor: pointer;
-    padding: 0;
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.15s;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
   }
 
-  .swatch:hover {
-    box-shadow: 0 0 8px var(--swatch);
-    transform: scale(1.12);
-  }
-
-  .swatch.active {
-    border-color: #fff;
-    box-shadow: 0 0 8px var(--swatch);
+  .mode-btn:hover {
+    color: var(--text-strong);
+    border-color: var(--border-strong);
+    background: var(--surface-muted);
   }
 
   .hamburger {
     display: none;
     flex-direction: column;
+    justify-content: center;
     gap: 4px;
-    background: none;
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    padding: 6px;
+    width: 34px;
+    height: 34px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px;
     cursor: pointer;
   }
 
   .hamburger span {
     display: block;
-    width: 18px;
-    height: 2px;
-    background: var(--green);
-    transition: transform 0.25s, opacity 0.25s;
+    width: 100%;
+    height: 1.8px;
+    background: var(--text-strong);
+    transition: transform 0.2s, opacity 0.2s;
   }
 
-  .hamburger.open span:nth-child(1) {
-    transform: rotate(45deg) translate(4px, 4px);
-  }
-
-  .hamburger.open span:nth-child(2) {
-    opacity: 0;
-  }
-
-  .hamburger.open span:nth-child(3) {
-    transform: rotate(-45deg) translate(4px, -4px);
-  }
+  .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
 
   .nav-backdrop {
     display: none;
     position: fixed;
     inset: var(--nav-height) 0 0 0;
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(3px);
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(2px);
     z-index: 110;
   }
 
-  .nav-backdrop.open {
-    display: block;
-  }
+  .nav-backdrop.open { display: block; }
 
-  @media (max-width: 960px) {
-    .hamburger {
-      display: flex;
-    }
+  @media (max-width: 740px) {
+    .nav-inner { padding: 0 1.15rem; }
+    .nav-right { margin-left: auto; }
+    .hamburger { display: flex; }
 
     .nav-links {
       display: none;
@@ -327,32 +256,20 @@ function isActive(href: string, current: string): boolean {
       right: 0;
       flex-direction: column;
       align-items: stretch;
-      gap: 0.15rem;
-      background: rgba(8, 11, 9, 0.97);
-      border-bottom: 1px solid var(--panel-border-strong);
+      gap: 0.2rem;
+      background: var(--surface-solid);
+      border-bottom: 1px solid var(--border);
       padding: 0.75rem 1rem 1rem;
       z-index: 125;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      box-shadow: var(--shadow-md);
     }
 
-    .nav-links.open {
-      display: flex;
-    }
+    .nav-links.open { display: flex; }
 
     .nav-link {
       padding: 0.65rem 0.9rem;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       display: block;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .prompt-kbd {
-      display: none;
-    }
-
-    .nav-inner {
-      padding: 0 0.85rem;
     }
   }
 </style>

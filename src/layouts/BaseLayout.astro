@@ -1,4 +1,10 @@
 ---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
@@ -11,22 +17,44 @@ interface Props {
   title: string;
   description?: string;
   hideParticles?: boolean;
+  openHero?: boolean;
   ogImage?: string;
 }
 
 const {
   title,
-  description = 'Johnathan (Jack) Corbin — Robotics PhD Student at Georgia Tech. Multi-agent safety, Control Barrier Functions, autonomous drone racing (AI Grand Prix / Sulimo).',
+  description = 'Johnathan (Jack) Corbin — Robotics PhD Candidate at Georgia Tech (AREAL) researching multi-agent safety-critical control, Control Barrier Functions, and autonomous aerial systems.',
   hideParticles = false,
-  ogImage = '/JCorbin_square.png',
+  openHero = false,
+  ogImage = '/sulimo/drone-factory-floor.jpg',
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 const canonicalUrl = new URL(currentPath, Astro.site ?? 'https://jcorbin406.github.io').href;
 const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://jcorbin406.github.io').href;
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Johnathan (Jack) Corbin',
+  alternateName: 'Jack Corbin',
+  jobTitle: 'Robotics PhD Candidate',
+  affiliation: {
+    '@type': 'Organization',
+    name: 'Georgia Institute of Technology — Daniel Guggenheim School of Aerospace Engineering',
+  },
+  url: 'https://jcorbin406.github.io',
+  email: 'mailto:jackcorbin8@gmail.com',
+  sameAs: [
+    'https://scholar.google.com/citations?user=2vG1jgIAAAAJ&hl=en',
+    'https://github.com/JCorbin406',
+    'https://github.com/AIofSauron',
+    'https://www.linkedin.com/in/johnathan-corbin-058077147/',
+  ],
+};
 ---
 
-<html lang="en">
+<html lang="en" data-mode="light">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -37,8 +65,9 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://jcorbin406.github.io'
     <title>{title}</title>
     <script is:inline>
       (function() {
-        const theme = localStorage.getItem('theme');
-        if (theme) document.documentElement.setAttribute('data-theme', theme);
+        const saved = localStorage.getItem('theme-mode');
+        const mode = saved === 'dark' || saved === 'light' ? saved : 'light';
+        document.documentElement.setAttribute('data-mode', mode);
       })();
     </script>
 
@@ -54,11 +83,14 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://jcorbin406.github.io'
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   </head>
   <body>
-    {!hideParticles && <ParticleCanvas />}
+    {!hideParticles && <ParticleCanvas openHero={openHero} />}
     <Nav currentPath={currentPath} />
-    <main>
+    <main class:list={[{ 'reading-veil': !openHero && !hideParticles }]}>
       <slot />
     </main>
     <Footer />

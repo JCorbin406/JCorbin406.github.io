@@ -1,416 +1,452 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import TypingAnimation from '../components/TypingAnimation.astro';
 ---
 
-<BaseLayout title="Johnathan (Jack) Corbin | Robotics PhD @ Georgia Tech">
-  <div class="page-container">
-    <section class="hero">
-      <div class="hero-status">
-        <span class="badge">Robotics PhD · Georgia Tech</span>
-        <span class="badge badge-amber">5th Place · 2026 AI Grand Prix</span>
-      </div>
-      <h1 class="hero-name">Johnathan (Jack) Corbin</h1>
-      <p class="hero-subtitle">
-        Daniel Guggenheim School of Aerospace Engineering · Georgia Institute of Technology
-      </p>
-      <p class="hero-typing">
-        Researching <TypingAnimation />
-      </p>
-      <div class="hero-cta">
-        <a href="/ai-grand-prix" class="btn btn-amber">[ AI Grand Prix &amp; Sulimo → ]</a>
-        <a href="/simulation" class="btn">[ Interactive CBF Sim → ]</a>
-        <a href="/about" class="btn btn-ghost">[ About &amp; CV ]</a>
-      </div>
-    </section>
-
-    <!-- Featured AI Grand Prix & Sulimo Spotlight -->
-    <section class="section">
-      <div class="panel spotlight">
-        <div class="spotlight-top">
-          <div class="spotlight-brand">
-            <img src="/sulimo/logo.svg" alt="Sulimo logo" width="52" height="52" class="spotlight-logo" />
-            <div>
-              <span class="badge badge-amber">Featured · Dec 2026</span>
-              <h2 class="spotlight-title">2026 AI Grand Prix &amp; Sulimo v1.0.0</h2>
-            </div>
-          </div>
-          <div class="spotlight-metrics">
-            <div class="mini-stat"><strong class="text-amber">5th</strong><span>of 3,000+</span></div>
-            <div class="mini-stat"><strong class="text-green">23.92 s</strong><span>20/20 gates</span></div>
-          </div>
-        </div>
-
-        <p class="text-dim spotlight-desc">
-          With Georgia Tech team <strong>AI of Sauron</strong>, we finished <strong>5th overall</strong> at the
-          inaugural 2026 AI Grand Prix Finals (Arsenal-1, Ohio) flying a 6S racing quadcopter purely on onboard
-          monocular vision + IMU — zero human piloting, zero motion capture. We just open-sourced the full
-          ROS 2 Humble C++17 flight stack as <strong>Sulimo</strong>.
+<BaseLayout title="Johnathan (Jack) Corbin — Robotics PhD Candidate @ Georgia Tech" openHero={true}>
+  <!-- Balanced 2-Column Hero Over the Live CBF Swarm -->
+  <section class="hero-stage">
+    <div class="hero-grid">
+      <div class="hero-text">
+        <p class="hero-kicker mono">Robotics PhD Candidate · Georgia Tech (AREAL)</p>
+        <h1>Johnathan (Jack) Corbin</h1>
+        <p class="hero-bio">
+          Developing safety-critical distributed control for multi-agent systems and swarms using
+          Control Barrier Functions, state estimation, and high-speed autonomous aerial robotics.
         </p>
-
-        <div class="spotlight-actions">
-          <a href="/ai-grand-prix" class="btn btn-amber">[ Read Full Competition Story → ]</a>
-          <a href="/ai-grand-prix#sulimo" class="btn">[ Explore Sulimo Stack → ]</a>
-          <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener" class="btn btn-ghost">[ GitHub ↗ ]</a>
+        <div class="hero-actions">
+          <a href="/projects" class="btn btn-primary">Explore Projects →</a>
+          <a href="/research" class="btn">Research &amp; Papers</a>
+          <a href="/JohnathanCorbin-Resume.pdf" target="_blank" rel="noopener" class="btn btn-subtle">CV (PDF) ↗</a>
         </div>
-      </div>
-    </section>
-
-    <section class="section panel intro">
-      <h2>// welcome</h2>
-      <p>
-        I'm a Robotics PhD student at Georgia Tech in the Daniel Guggenheim School of Aerospace Engineering.
-        My research focuses on <strong>multi-agent control and safety</strong> — developing mathematically grounded
-        algorithms (High-Order Control Barrier Functions, auction-based control allocation, and vision-based
-        autonomy) that let teams of autonomous vehicles operate safely and aggressively in the real world.
-      </p>
-      <p class="intro-links">
-        <a href="/about">more about me →</a>
-        <span class="text-muted">·</span>
-        <a href="/research">research areas →</a>
-        <span class="text-muted">·</span>
-        <a href="/projects">selected projects →</a>
-      </p>
-    </section>
-
-    <section class="section panel explainer">
-      <div class="explainer-head">
-        <h2>// background_simulation</h2>
-        <a href="/simulation" class="btn btn-ghost">[ open full sandbox → ]</a>
-      </div>
-      <p>
-        The swarm behind this page runs a real-time <strong>Control Barrier Function (CBF-QP)</strong>
-        simulation with pairwise agent collision avoidance — the same safety-critical control math behind my
-        multi-agent research.
-        <span class="desktop-only">
-          Move your cursor to become an obstacle, or <strong>click any empty space</strong> to emit a safety pulse.
-        </span>
-        <span class="mobile-only">
-          A virtual obstacle orbits the screen, and tapping empty space emits a safety pulse.
-        </span>
-        Agents glow <span class="text-amber">amber</span> whenever the CBF actively modifies their nominal velocity.
-      </p>
-      <details class="cbf-details">
-        <summary>$ cat cbf_details.txt</summary>
-        <div class="details-content">
-          <p>
-            Each particle is an <strong>agent</strong> with a velocity vector. A
-            <strong>Control Barrier Function</strong> <code>h(x) = ‖x - x_obs‖ - R_safe</code>
-            defines a safe set around your cursor, click ripples, and neighboring agents.
-          </p>
-          <p>
-            The safety constraint <code>∇h · u + α · h(x) ≥ 0</code> guarantees forward invariance of the safe set.
-            Whenever a nominal velocity violates the constraint, a closed-form minimum-norm QP projection deflects
-            the agent along <code>∇h</code> — highlighted in <span class="text-amber">amber</span> — with minimal
-            deviation from its desired path.
-          </p>
-          <p>
-            Want to tune <code>α</code>, inspect velocity projection vectors (<code>u_nom → u*</code>), and pin
-            custom obstacle courses? <a href="/simulation">Launch the interactive CBF-QP sandbox →</a>
-          </p>
+        <div class="hero-links mono">
+          <a href="mailto:jackcorbin8@gmail.com">jackcorbin8@gmail.com</a>
+          <a href="https://scholar.google.com/citations?user=2vG1jgIAAAAJ&hl=en" target="_blank" rel="noopener">Google Scholar</a>
+          <a href="https://github.com/JCorbin406" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://linkedin.com/in/johnathan-corbin-058077147/" target="_blank" rel="noopener">LinkedIn</a>
         </div>
-      </details>
-    </section>
+        <p class="sim-note mono">
+          <span class="desktop-only">Background: live CBF swarm (move cursor to deflect, click to pulse)</span>
+          <span class="mobile-only">Live CBF swarm behind page</span>
+          <a href="/simulation" class="sim-note-link">Open sandbox →</a>
+        </p>
+      </div>
 
+      <div class="hero-photo-col">
+        <img
+          src="/JCorbin_square.png"
+          alt="Johnathan (Jack) Corbin"
+          class="hero-portrait"
+          width="220"
+          height="220"
+        />
+      </div>
+    </div>
+  </section>
+
+  <div class="container wide home-content">
+    <!-- Featured Spotlight: Drone on Arsenal-1 Factory Floor -->
     <section class="section">
-      <h2>// recent_news</h2>
-      <div class="panel news-panel">
-        <ul class="news-list">
-          <li class="news-featured">
-            <span class="news-date text-amber">[2026.12]</span>
-            <span>
-              Open-sourced <strong>Sulimo v1.0.0</strong> — our ROS 2 Humble C++17 autonomous drone racing stack
-              (<a href="/ai-grand-prix#sulimo">overview</a> · <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener">GitHub ↗</a>)
-            </span>
-          </li>
-          <li class="news-featured">
-            <span class="news-date text-amber">[2026.12]</span>
-            <span>
-              Placed <strong>5th overall</strong> (23.92 s, 20/20 gates) with Team <strong>AI of Sauron</strong> at
-              the inaugural <strong>2026 AI Grand Prix Finals</strong> at Anduril's Arsenal-1 in Ohio
-              (<a href="/ai-grand-prix">story &amp; media →</a>)
-            </span>
+      <div class="featured-card card card-hover">
+        <a href="/ai-grand-prix" class="featured-media">
+          <img
+            src="/sulimo/drone-factory-floor.jpg"
+            alt="Team AI of Sauron Neros racing drone on the Anduril Arsenal-1 factory floor in Ohio"
+          />
+        </a>
+        <div class="featured-body">
+          <span class="pill-accent">2026 AI Grand Prix · 5th Overall</span>
+          <h2>Autonomous Drone Racing &amp; Sulimo v1.0.0</h2>
+          <p class="text-dim">
+            With Georgia Tech team <strong>AI of Sauron</strong>, we placed <strong>5th out of 3,000+ teams</strong>
+            at the inaugural AI Grand Prix Finals at Arsenal-1 in Ohio (23.92 s, 20/20 gates) using only onboard
+            monocular vision and IMU — then open-sourced our entire ROS 2 C++ flight stack as <strong>Sulimo</strong>.
+          </p>
+          <div class="featured-links">
+            <a href="/ai-grand-prix" class="btn btn-primary">Read the Full Story →</a>
+            <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener" class="btn btn-subtle">Sulimo on GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10-Second Core Focus Strip -->
+    <section class="section section-divider">
+      <div class="focus-grid">
+        <a href="/research" class="focus-item card card-hover">
+          <span class="focus-kicker mono">01 · PhD Research</span>
+          <h3>Multi-Agent Safety &amp; CBFs</h3>
+          <p class="text-dim">
+            Privacy-preserving auction allocation for Control Barrier Functions (IEEE TCNS preprint)
+            and EKF/IMM estimation in Georgia Tech's AREAL lab.
+          </p>
+          <span class="focus-link">Research &amp; Papers →</span>
+        </a>
+
+        <a href="/ai-grand-prix" class="focus-item card card-hover">
+          <span class="focus-kicker mono">02 · Autonomous Flight</span>
+          <h3>Vision-Only Racing &amp; GNC</h3>
+          <p class="text-dim">
+            SE(3)/SO(3) geometric control, inverted Split-S trajectories, and 1 ms Gazebo-Betaflight
+            lockstep SITL powering Sulimo (5th overall, AI Grand Prix).
+          </p>
+          <span class="focus-link">AI Grand Prix Case Study →</span>
+        </a>
+
+        <a href="/projects" class="focus-item card card-hover">
+          <span class="focus-kicker mono">03 · Simulation &amp; Hardware</span>
+          <h3>Open-Source &amp; DoD Systems</h3>
+          <p class="text-dim">
+            Open-source multi-agent simulator (Kamaji), ROS 2 drivers, interactive CBF sandbox, and
+            3 years designing aerospace/DoD hardware at Physical Sciences, Inc.
+          </p>
+          <span class="focus-link">Projects &amp; Code →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Calm, Borderless Recent Updates -->
+    <section class="section section-divider updates-wrap">
+      <h2>Recent Updates</h2>
+      <ul class="updates-list">
+        <li>
+          <span class="update-date mono">Dec 2026</span>
+          <span>
+            Open-sourced <a href="/ai-grand-prix#sulimo"><strong>Sulimo v1.0.0</strong></a>, our ROS 2 Humble C++17
+            autonomous drone racing stack (<a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener">GitHub ↗</a>).
+          </span>
+        </li>
+        <li>
+          <span class="update-date mono">Dec 2026</span>
+          <span>
+            Placed <strong>5th overall</strong> (23.92 s, 20/20 gates) with Team <strong>AI of Sauron</strong> at
+            the inaugural <strong>2026 AI Grand Prix Finals</strong> in Ohio (<a href="/ai-grand-prix">case study →</a>).
+          </span>
+        </li>
+        <li>
+          <span class="update-date mono">2026</span>
+          <span>Two peer-reviewed papers accepted to the <em>US Journal of Hypersonics</em> (titles &amp; content withheld, CUI).</span>
+        </li>
+        <li>
+          <span class="update-date mono">Apr 2026</span>
+          <span>Passed PhD thesis proposal and entered <strong>PhD candidacy</strong> in Robotics at Georgia Tech.</span>
+        </li>
+        <li>
+          <span class="update-date mono">Jan 2026</span>
+          <span>
+            Released preprint <a href="https://arxiv.org/abs/2601.12616" target="_blank" rel="noopener">"Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences"</a> (in preparation for IEEE TCNS) and presented at JANNAF 2026.
+          </span>
+        </li>
+      </ul>
+
+      <details class="archive-details">
+        <summary class="mono">Earlier milestones (2020 – 2025)</summary>
+        <ul class="updates-list archive-list">
+          <li>
+            <span class="update-date mono">Sep 2025</span>
+            <span>Presented at the University Consortium for Applied Hypersonics (UCAH) Forum 2025.</span>
           </li>
           <li>
-            <span class="news-date text-amber">[2026.08]</span>
-            <span>Received MS in Aerospace Engineering from Georgia Tech</span>
+            <span class="update-date mono">Apr 2025</span>
+            <span>Presented at the GT/GTRI Workshop in Hypersonics.</span>
           </li>
           <li>
-            <span class="news-date text-amber">[2026.01]</span>
-            <span>
-              Submitted <a href="https://arxiv.org/abs/2601.12616" target="_blank" rel="noopener">"Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences"</a> to IEEE RA-L
-            </span>
+            <span class="update-date mono">Mar 2025</span>
+            <span>Passed Robotics PhD qualifying exam at Georgia Tech.</span>
           </li>
           <li>
-            <span class="news-date text-amber">[2026.01]</span>
-            <span>Presented at JANNAF 2026</span>
+            <span class="update-date mono">Jan 2024</span>
+            <span>Co-authored paper on 100-m lunar regolith tetrahedral truss structures at AIAA SciTech 2024.</span>
           </li>
           <li>
-            <span class="news-date text-amber">[2025.09]</span>
-            <span>Presented at the University Consortium for Applied Hypersonics (UCAH) Forum 2025</span>
+            <span class="update-date mono">Aug 2023</span>
+            <span>Started Robotics PhD at Georgia Tech (AREAL) after 3 years as Senior Engineer at Physical Sciences, Inc.</span>
           </li>
           <li>
-            <span class="news-date text-amber">[2025.07]</span>
-            <span>Submitted two papers to the US Journal for Hypersonics</span>
-          </li>
-          <li>
-            <span class="news-date text-amber">[2025.04]</span>
-            <span>Presented at the GT/GTRI Workshop in Hypersonics</span>
-          </li>
-          <li>
-            <span class="news-date text-amber">[2025.03]</span>
-            <span>Passed Robotics PhD qualifying exam</span>
-          </li>
-          <li>
-            <span class="news-date text-amber">[2024.01]</span>
-            <span>Co-authored paper on lunar regolith truss structures at AIAA SCITECH 2024</span>
-          </li>
-          <li>
-            <span class="news-date text-amber">[2023.08]</span>
-            <span>Started PhD in Robotics at Georgia Tech after 3 years as Senior Engineer at Physical Sciences, Inc.</span>
-          </li>
-          <li>
-            <span class="news-date text-amber">[2020.05]</span>
-            <span>Graduated BS Aeronautical Engineering from RPI, Cum Laude; published AM research in J. Micro and Nano-Manufacturing</span>
+            <span class="update-date mono">May 2020</span>
+            <span>Graduated BS Aeronautical Engineering from RPI (Cum Laude); published WAAM research in JMNM.</span>
           </li>
         </ul>
-      </div>
+      </details>
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: 2.5rem 0 2.75rem;
-    text-align: center;
-  }
-
-  .hero-status {
+  .hero-stage {
+    min-height: calc(64vh - var(--nav-height));
+    padding: calc(var(--nav-height) + 3.25rem) 1.5rem 2.25rem;
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    position: relative;
+    z-index: 1;
   }
 
-  .hero-name {
-    font-size: clamp(2rem, 5vw, 3.1rem);
-    text-shadow: var(--glow-lg);
+  .hero-grid {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 215px;
+    gap: 2.5rem;
+    align-items: center;
+    padding: 2rem 2.25rem;
+    border-radius: var(--radius-md);
+    background: radial-gradient(
+      ellipse 98% 95% at 50% 50%,
+      rgba(var(--bg-rgb), 0.92) 0%,
+      rgba(var(--bg-rgb), 0.65) 72%,
+      transparent 100%
+    );
+  }
+
+  .hero-kicker {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--primary);
     margin-bottom: 0.55rem;
-    letter-spacing: 0.04em;
   }
 
-  .hero-subtitle {
-    font-size: 0.94rem;
-    color: var(--text);
+  .hero-text h1 {
+    font-size: clamp(2.1rem, 4.5vw, 3.1rem);
     margin-bottom: 0.75rem;
   }
 
-  .hero-typing {
-    font-size: 1rem;
+  .hero-bio {
+    font-size: 1.03rem;
+    line-height: 1.7;
     color: var(--text-dim);
-    min-height: 1.8rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.45rem;
+    max-width: 600px;
   }
 
-  .hero-cta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.65rem;
-  }
-
-  /* Featured Spotlight */
-  .spotlight {
-    border-color: rgba(var(--amber-rgb), 0.45);
-    background: linear-gradient(135deg, rgba(var(--amber-rgb), 0.08), var(--panel-bg) 52%);
-  }
-
-  .spotlight-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 0.95rem;
-  }
-
-  .spotlight-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-  }
-
-  .spotlight-logo {
-    width: 52px;
-    height: 52px;
-    padding: 0.35rem;
-    border-radius: 6px;
-    border: 1px solid var(--panel-border);
-    background: rgba(0, 0, 0, 0.55);
-    flex-shrink: 0;
-  }
-
-  .spotlight-title {
-    margin: 0.3rem 0 0;
-    border-bottom: none;
-    padding-bottom: 0;
-    font-size: 1.2rem;
-  }
-
-  .spotlight-metrics {
-    display: flex;
-    gap: 0.75rem;
-  }
-
-  .mini-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.35);
-    line-height: 1.25;
-  }
-
-  .mini-stat strong {
-    font-size: 0.95rem;
-  }
-
-  .mini-stat span {
-    font-size: 0.68rem;
-    color: var(--text-dim);
-  }
-
-  .spotlight-desc {
-    font-size: 0.85rem;
-    margin-bottom: 1.1rem;
-  }
-
-  .spotlight-actions {
+  .hero-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
+    margin-bottom: 1.1rem;
   }
 
-  /* Intro & Explainer */
-  .intro-links {
+  .hero-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    margin-top: 0.85rem;
+    gap: 0.4rem 1.15rem;
+    font-size: 0.78rem;
+    margin-bottom: 1rem;
   }
 
-  .explainer-head {
+  .hero-links a { color: var(--text-dim); }
+  .hero-links a:hover { color: var(--primary); }
+
+  .sim-note {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    border-bottom: 1px solid var(--panel-border);
-    padding-bottom: 0.55rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .explainer-head h2 {
+    gap: 0.25rem 0.65rem;
+    font-size: 0.73rem;
+    color: var(--text-muted);
     margin-bottom: 0;
-    border-bottom: none;
-    padding-bottom: 0;
   }
 
-  .cbf-details {
-    margin-top: 1rem;
+  .sim-note-link { white-space: nowrap; }
+
+  .hero-photo-col {
+    display: flex;
+    justify-content: flex-end;
   }
 
-  .cbf-details summary {
-    color: var(--amber);
-    cursor: pointer;
-    font-size: 0.84rem;
+  .hero-portrait {
+    width: 215px;
+    height: 215px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+    display: block;
+  }
+
+  .home-content { padding-top: 0.75rem; }
+
+  /* Featured Spotlight — strictly constrained columns, zero overlap */
+  .featured-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .featured-media {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 260px;
+    background: #11161d;
+    overflow: hidden;
+  }
+
+  .featured-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.28s ease;
+  }
+
+  .featured-card:hover .featured-media img { transform: scale(1.02); }
+
+  .featured-body {
+    padding: 1.85rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .featured-body h2 {
+    margin-bottom: 0;
+    font-size: 1.4rem;
+  }
+
+  .featured-body p {
+    font-size: 0.93rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .featured-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+  }
+
+  /* 3-Column Core Focus Strip */
+  .focus-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .focus-item {
+    padding: 1.35rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    text-decoration: none;
+    color: inherit;
+    border-top: 2px solid var(--border-strong);
+  }
+
+  .focus-item:hover {
+    text-decoration: none;
+    border-top-color: var(--primary);
+  }
+
+  .focus-kicker {
+    font-size: 0.72rem;
     font-weight: 700;
-    list-style: none;
-    width: fit-content;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
-  .cbf-details summary::-webkit-details-marker {
-    display: none;
+  .focus-item h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0;
   }
 
-  .cbf-details summary::before {
-    content: '▸ ';
+  .focus-item p {
+    font-size: 0.87rem;
+    line-height: 1.58;
+    margin-bottom: 0.25rem;
+    flex: 1;
   }
 
-  .cbf-details[open] summary::before {
-    content: '▾ ';
+  .focus-link {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--primary);
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
   }
 
-  .details-content {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid rgba(var(--primary-rgb), 0.12);
-    font-size: 0.82rem;
-    color: var(--text-dim);
-  }
+  /* Updates */
+  .updates-wrap { max-width: 820px; }
 
-  /* News */
-  .news-panel {
-    padding: 0.75rem 1.35rem;
-  }
-
-  .news-list {
+  .updates-list {
     list-style: none;
     padding: 0;
   }
 
-  .news-list li {
-    display: flex;
-    gap: 0.85rem;
+  .updates-list li {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 1rem;
     align-items: baseline;
-    padding: 0.65rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
-    font-size: 0.84rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.93rem;
   }
 
-  .news-list li:last-child {
-    border-bottom: none;
-  }
+  .updates-list li:last-child { border-bottom: none; }
 
-  .news-date {
-    font-weight: 700;
-    flex-shrink: 0;
+  .update-date {
+    font-size: 0.78rem;
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
-  .mobile-only {
-    display: none;
+  .archive-details { margin-top: 0.85rem; }
+
+  .archive-details summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    width: fit-content;
+    user-select: none;
   }
 
-  @media (max-width: 768px) {
-    .hero {
-      padding: 1.75rem 0 2rem;
+  .archive-details summary:hover { color: var(--primary); }
+  .archive-list { margin-top: 0.5rem; }
+
+  .mobile-only { display: none; }
+
+  @media (max-width: 820px) {
+    .hero-stage {
+      min-height: auto;
+      padding: calc(var(--nav-height) + 2rem) 1rem 1.5rem;
     }
 
-    .desktop-only {
-      display: none;
+    .hero-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      padding: 1.25rem 0.5rem;
     }
 
-    .mobile-only {
-      display: inline;
+    .hero-photo-col {
+      order: -1;
+      justify-content: flex-start;
     }
 
-    .news-list li {
-      flex-direction: column;
-      gap: 0.2rem;
+    .hero-portrait {
+      width: 120px;
+      height: 120px;
+      border-radius: 12px;
     }
 
-    .spotlight-metrics {
-      width: 100%;
-    }
+    .desktop-only { display: none; }
+    .mobile-only { display: inline; }
 
-    .mini-stat {
-      align-items: flex-start;
-      flex: 1;
+    .featured-card { grid-template-columns: 1fr; }
+    .featured-media { aspect-ratio: 3 / 2; min-height: 0; }
+    .featured-body { padding: 1.4rem; }
+    .focus-grid { grid-template-columns: 1fr; }
+
+    .updates-list li {
+      grid-template-columns: 1fr;
+      gap: 0.15rem;
     }
   }
 </style>

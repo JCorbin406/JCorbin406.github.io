@@ -8,28 +8,33 @@ const { event, date } = Astro.props;
 ---
 
 <div class="pres-entry">
-  <div class="pres-event">{event}</div>
-  <div class="pres-date">{date}</div>
+  <span class="pres-date mono">{date}</span>
+  <span class="pres-event">{event}</span>
 </div>
 
 <style>
   .pres-entry {
-    padding: 1rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 1rem;
+    align-items: baseline;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
   }
 
-  .pres-entry:last-child {
-    border-bottom: none;
+  .pres-entry:last-child { border-bottom: none; }
+
+  .pres-date {
+    font-size: 0.78rem;
+    color: var(--text-muted);
   }
 
   .pres-event {
-    font-weight: 700;
-    color: var(--green);
-    margin-bottom: 0.25rem;
+    font-weight: 500;
+    color: var(--text-strong);
   }
 
-  .pres-date {
-    font-size: 0.8rem;
-    color: var(--text-dim);
+  @media (max-width: 600px) {
+    .pres-entry { grid-template-columns: 1fr; gap: 0.15rem; }
   }
 </style>

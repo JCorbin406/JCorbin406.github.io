@@ -2,41 +2,42 @@
   {
     "title": "Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences",
     "authors": "J. Corbin, S. H. Q. Li, J. Rogers",
-    "venue": "IEEE Robotics and Automation Letters (submitted)",
+    "venue": "In preparation for IEEE Transactions on Control of Network Systems (TCNS)",
+    "type": "Preprint",
+    "featured": true,
     "year": 2026,
     "link": "https://arxiv.org/abs/2601.12616",
-    "bibtex": "@article{corbin2026allocating,\n  title={Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences},\n  author={Corbin, Johnathan and Li, Sarah H. Q. and Rogers, Jonathan},\n  journal={IEEE Robotics and Automation Letters},\n  year={2026},\n  note={Submitted. Preprint: arXiv:2601.12616}\n}"
+    "abstract": "Multi-agent safety-critical systems must distribute corrective control effort among agents while maintaining safety and respecting individual agents' preferences. We propose a two-stage framework that decouples safety enforcement from control effort allocation. Stage 1 compresses heterogeneous agent dynamics and shared safety constraints into a single feasibility-guaranteed safety deficit via integral augmentation for relative-degree uniformity, scaled log-sum-exponential CBF composition, and an optimal-decay relaxation ensuring required corrective effort never exceeds collective control authority. Stage 2 exposes a modular allocation interface distributing the deficit across agents subject to individual rationality and budget balance, instantiated with a Progressive Second Price (PSP) auction that allocates corrective effort in an incentive-compatible, privacy-preserving way. Hardware experiments on the Robotarium multi-robot testbed demonstrate safety maintenance while keeping agent preferences private.",
+    "bibtex": "@article{corbin2026allocating,\n  title={Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences},\n  author={Corbin, Johnathan and Li, Sarah H. Q. and Rogers, Jonathan},\n  journal={arXiv preprint arXiv:2601.12616},\n  year={2026},\n  note={In preparation for IEEE Transactions on Control of Network Systems (TCNS)}\n}"
   },
   {
-    "title": "Paper submitted to US Journal for Hypersonics",
+    "title": "Two Additional Peer-Reviewed Papers (Titles & Content Withheld — CUI)",
     "authors": "J. Corbin et al.",
-    "venue": "US Journal for Hypersonics (submitted)",
-    "year": 2025,
+    "venue": "US Journal of Hypersonics (Accepted)",
+    "type": "Accepted",
+    "year": 2026,
     "link": "",
-    "bibtex": ""
-  },
-  {
-    "title": "Paper submitted to US Journal for Hypersonics",
-    "authors": "J. Corbin et al.",
-    "venue": "US Journal for Hypersonics (submitted)",
-    "year": 2025,
-    "link": "",
+    "abstract": "",
     "bibtex": ""
   },
   {
     "title": "100-m Scale Tetrahedral Truss Structures Made from LHT-1 Lunar Regolith Simulant Feedstock",
-    "authors": "B. Nunan, J. Corbin, Z. Arzt, J. Seymour, R. Wainner, C. Hessel, M. Stern",
-    "venue": "AIAA SCITECH 2024 Forum",
+    "authors": "B. Nunan, J. Corbin, Z. Arzt, J. Seymour, R. Wainner, C. Hessel, P. Warren, M. Stern",
+    "venue": "AIAA SciTech 2024 Forum, AIAA 2024-0824",
+    "type": "Conference",
     "year": 2024,
-    "link": "",
-    "bibtex": "@inproceedings{nunan2024tetrahedral,\n  title={100-m Scale Tetrahedral Truss Structures Made from LHT-1 Lunar Regolith Simulant Feedstock},\n  author={Nunan, B. and Corbin, J. and Arzt, Z. and Seymour, J. and Wainner, R. and Hessel, C. and Stern, M.},\n  booktitle={AIAA SCITECH 2024 Forum},\n  year={2024}\n}"
+    "link": "https://doi.org/10.2514/6.2024-0824",
+    "abstract": "Investigates in-space manufacturing and structural design of 100-meter-scale tetrahedral space truss architectures fabricated from LHT-1 lunar regolith simulant feedstock, developed at Physical Sciences, Inc.",
+    "bibtex": "@inproceedings{nunan2024tetrahedral,\n  title={100-m Scale Tetrahedral Truss Structures Made from LHT-1 Lunar Regolith Simulant Feedstock},\n  author={Nunan, B. and Corbin, J. and Arzt, Z. and Seymour, J. and Wainner, R. and Hessel, C. and Warren, P. and Stern, M.},\n  booktitle={AIAA SciTech 2024 Forum},\n  pages={AIAA 2024-0824},\n  doi={10.2514/6.2024-0824},\n  year={2024}\n}"
   },
   {
     "title": "Sensitivity of Micromilling Responses to Grain Variations in Wire Arc Additively Manufactured Aluminum Alloy 4043",
     "authors": "Z. Gao, J. F. Nowak, J. Corbin, L. Delgado, J. Samuel",
-    "venue": "Journal of Micro and Nano-Manufacturing",
+    "venue": "Journal of Micro and Nano-Manufacturing, 8(4)",
+    "type": "Journal",
     "year": 2020,
     "link": "",
-    "bibtex": "@article{gao2020sensitivity,\n  title={Sensitivity of Micromilling Responses to Grain Variations in Wire Arc Additively Manufactured Aluminum Alloy 4043},\n  author={Gao, Z. and Nowak, J. F. and Corbin, J. and Delgado, L. and Samuel, J.},\n  journal={Journal of Micro and Nano-Manufacturing},\n  year={2020}\n}"
+    "abstract": "Characterizes how microstructural grain variations produced during robotic Wire Arc Additive Manufacturing (WAAM) of Aluminum Alloy 4043 influence downstream micromilling forces and surface finish.",
+    "bibtex": "@article{gao2020sensitivity,\n  title={Sensitivity of Micromilling Responses to Grain Variations in Wire Arc Additively Manufactured Aluminum Alloy 4043},\n  author={Gao, Z. and Nowak, J. F. and Corbin, J. and Delgado, L. and Samuel, J.},\n  journal={Journal of Micro and Nano-Manufacturing},\n  volume={8},\n  number={4},\n  year={2020}\n}"
   }
 ]

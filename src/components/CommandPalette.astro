@@ -1,46 +1,24 @@
-<div class="cmd-overlay" id="cmd-overlay" role="dialog" aria-modal="true" aria-label="Terminal command palette" hidden>
+<div class="cmd-overlay" id="cmd-overlay" role="dialog" aria-modal="true" aria-label="Quick navigation" hidden>
   <div class="cmd-modal">
-    <div class="cmd-header">
-      <div class="cmd-dots">
-        <span class="dot dot-r"></span>
-        <span class="dot dot-y"></span>
-        <span class="dot dot-g"></span>
-      </div>
-      <span class="cmd-title">jack@corbin:~ — interactive terminal</span>
-      <button type="button" class="cmd-close" id="cmd-close" aria-label="Close terminal">[esc]</button>
-    </div>
-
     <div class="cmd-input-wrap">
-      <span class="cmd-prompt">$</span>
       <input
         type="text"
         id="cmd-input"
         class="cmd-input"
-        placeholder="Type a command (cd aigp, theme cyan, whoami, ls) or filter..."
+        placeholder="Jump to any page or section..."
         autocomplete="off"
         spellcheck="false"
       />
+      <button type="button" class="cmd-close mono" id="cmd-close" aria-label="Close">esc</button>
     </div>
-
-    <div class="cmd-output" id="cmd-output" hidden></div>
-
     <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
-
-    <div class="cmd-footer">
-      <span><kbd>↑</kbd><kbd>↓</kbd> select</span>
-      <span><kbd>Enter</kbd> run</span>
-      <span><kbd>Esc</kbd> close</span>
-      <span class="cmd-tip">try: <code>theme cyan</code> · <code>whoami</code> · <code>sim toggle</code></span>
-    </div>
   </div>
 </div>
 
 <script>
-  interface CommandItem {
-    id: string;
-    cmd: string;
+  interface Item {
+    label: string;
     desc: string;
-    tag: string;
     keywords: string;
     run: () => void;
   }
@@ -48,203 +26,92 @@
   const overlay = document.getElementById('cmd-overlay')!;
   const input = document.getElementById('cmd-input') as HTMLInputElement;
   const listEl = document.getElementById('cmd-list')!;
-  const outputEl = document.getElementById('cmd-output')!;
   const closeBtn = document.getElementById('cmd-close')!;
 
-  const commands: CommandItem[] = [
-    { id: 'home', cmd: 'cd /', desc: 'Home & recent news', tag: 'page', keywords: 'home index main start', run: () => navigate('/') },
-    { id: 'aigp', cmd: 'cd /ai-grand-prix', desc: '2026 AI Grand Prix (5th Place) & Team AI of Sauron', tag: 'featured', keywords: 'ai grand prix aigp drone racing sauron ohio finals', run: () => navigate('/ai-grand-prix') },
-    { id: 'sulimo', cmd: 'cd /ai-grand-prix#sulimo', desc: 'Sulimo open-source autonomous drone racing stack', tag: 'featured', keywords: 'sulimo ros2 eskf se3 tensorrt drone stack', run: () => navigate('/ai-grand-prix#sulimo') },
-    { id: 'about', cmd: 'cd /about', desc: 'Bio, education, experience, interactive skills tree & CV', tag: 'page', keywords: 'about bio cv resume skills education', run: () => navigate('/about') },
-    { id: 'research', cmd: 'cd /research', desc: 'Multi-agent control, CBFs, UAS, robotics & space', tag: 'page', keywords: 'research cbf multi-agent uas robotics orbital', run: () => navigate('/research') },
-    { id: 'projects', cmd: 'cd /projects', desc: 'Sulimo, Kamaji, Adrift, AMERICA & ROS 2 drivers', tag: 'page', keywords: 'projects kamaji adrift america ros2 thirteen', run: () => navigate('/projects') },
-    { id: 'sim', cmd: 'cd /simulation', desc: 'Interactive Control Barrier Function (CBF-QP) sandbox', tag: 'interactive', keywords: 'sim simulation cbf qp playground sandbox', run: () => navigate('/simulation') },
-    { id: 'pubs', cmd: 'cd /publications', desc: 'Papers, BibTeX citations & conference presentations', tag: 'page', keywords: 'publications papers bibtex presentations arxiv ieee', run: () => navigate('/publications') },
-    { id: 'contact', cmd: 'cd /contact', desc: 'Email, GitHub, LinkedIn & Georgia Tech office', tag: 'page', keywords: 'contact email github linkedin office', run: () => navigate('/contact') },
-    { id: 'cv', cmd: 'open cv.pdf', desc: 'Open Johnathan Corbin Resume / CV (PDF)', tag: 'action', keywords: 'cv resume pdf download', run: () => { window.open('/JohnathanCorbin-Resume.pdf', '_blank', 'noopener'); closePalette(); } },
-    { id: 'sim-toggle', cmd: 'sim toggle', desc: 'Pause or resume background CBF particle simulation', tag: 'sim', keywords: 'sim pause play particles background stop', run: () => { window.dispatchEvent(new CustomEvent('toggle-bg-sim')); showOutput('Toggled background CBF simulation.'); } },
-    { id: 'theme-green', cmd: 'theme green', desc: 'Switch terminal color to Phosphor Green', tag: 'theme', keywords: 'theme color green matrix', run: () => setTheme('green') },
-    { id: 'theme-cyan', cmd: 'theme cyan', desc: 'Switch terminal color to Terminal Cyan', tag: 'theme', keywords: 'theme color cyan blue', run: () => setTheme('cyan') },
-    { id: 'theme-red', cmd: 'theme red', desc: 'Switch terminal color to Crimson Red', tag: 'theme', keywords: 'theme color red crimson', run: () => setTheme('red') },
-    { id: 'theme-purple', cmd: 'theme purple', desc: 'Switch terminal color to Ultraviolet Purple', tag: 'theme', keywords: 'theme color purple violet', run: () => setTheme('purple') },
-    { id: 'whoami', cmd: 'whoami', desc: 'Print quick profile summary', tag: 'shell', keywords: 'whoami info bio jack', run: () => showOutput('Johnathan (Jack) Corbin — Robotics PhD Student @ Georgia Tech (AE)\nFocus: Multi-agent safety (HOCBFs), autonomous drone racing (AI of Sauron / Sulimo, 5th @ 2026 AI Grand Prix), deployable space structures.') },
-    { id: 'ls', cmd: 'ls', desc: 'List available routes and sections', tag: 'shell', keywords: 'ls dir list routes', run: () => showOutput('home/  about/  ai-grand-prix/  ai-grand-prix#sulimo  research/  projects/  simulation/  publications/  contact/  cv.pdf') },
+  const items: Item[] = [
+    { label: 'Home', desc: 'Overview & recent updates', keywords: 'home start index', run: () => go('/') },
+    { label: 'Research & Publications', desc: 'Focus areas, papers, BibTeX, open-source code & talks', keywords: 'research papers publications bibtex software ros2', run: () => go('/research') },
+    { label: 'Projects', desc: 'AI Grand Prix, Sulimo, Kamaji, JWST, Adrift, AMERICA & drivers', keywords: 'projects portfolio jwst swin kamaji adrift america', run: () => go('/projects') },
+    { label: 'AI Grand Prix & Sulimo', desc: '5th overall (23.92 s) & open-source ROS 2 racing stack', keywords: 'ai grand prix aigp sulimo sauron drone', run: () => go('/ai-grand-prix') },
+    { label: 'CBF Simulation', desc: 'Interactive Control Barrier Function sandbox', keywords: 'sim simulation cbf qp', run: () => go('/simulation') },
+    { label: 'About & Contact', desc: 'Bio, education, experience, skills, CV & email', keywords: 'about contact cv resume email skills', run: () => go('/about') },
+    { label: 'Google Scholar ↗', desc: 'Publications & citation profile', keywords: 'google scholar citations papers', run: () => { close(); window.open('https://scholar.google.com/citations?user=2vG1jgIAAAAJ&hl=en', '_blank', 'noopener'); } },
+    { label: 'Toggle Light / Dark Mode', desc: 'Switch color theme', keywords: 'dark light theme mode', run: () => { window.dispatchEvent(new CustomEvent('toggle-mode')); close(); } },
+    { label: 'Pause / Resume Background Sim', desc: 'Toggle the CBF particle canvas', keywords: 'pause play sim background', run: () => { window.dispatchEvent(new CustomEvent('toggle-bg-sim')); close(); } },
   ];
 
-  let filtered: CommandItem[] = [...commands];
-  let selectedIdx = 0;
+  let filtered = [...items];
+  let idx = 0;
 
-  function navigate(href: string) {
-    closePalette();
-    window.location.href = href;
-  }
+  function go(href: string) { close(); window.location.href = href; }
 
-  function setTheme(theme: string) {
-    window.dispatchEvent(new CustomEvent('set-theme', { detail: { theme } }));
-    showOutput(`Theme switched to "${theme}".`);
-  }
-
-  function showOutput(msg: string) {
-    outputEl.textContent = msg;
-    outputEl.hidden = false;
-  }
-
-  function clearOutput() {
-    outputEl.textContent = '';
-    outputEl.hidden = true;
-  }
-
-  function renderList() {
+  function render() {
     listEl.innerHTML = '';
     if (filtered.length === 0) {
       const li = document.createElement('li');
       li.className = 'cmd-empty';
-      li.textContent = 'No matching commands. Try: cd aigp, theme cyan, whoami, ls';
+      li.textContent = 'No matching pages';
       listEl.appendChild(li);
       return;
     }
-
-    filtered.forEach((item, idx) => {
+    filtered.forEach((item, i) => {
       const li = document.createElement('li');
-      li.className = 'cmd-item' + (idx === selectedIdx ? ' selected' : '');
-      li.setAttribute('role', 'option');
-      li.setAttribute('aria-selected', String(idx === selectedIdx));
-      li.innerHTML = `
-        <span class="cmd-item-name">${item.cmd}</span>
-        <span class="cmd-item-desc">${item.desc}</span>
-        <span class="cmd-item-tag ${item.tag === 'featured' ? 'amber' : ''}">${item.tag}</span>
-      `;
-      li.addEventListener('mouseenter', () => {
-        selectedIdx = idx;
-        updateSelection();
-      });
+      li.className = 'cmd-item' + (i === idx ? ' selected' : '');
+      li.innerHTML = `<span class="cmd-name">${item.label}</span><span class="cmd-desc">${item.desc}</span>`;
+      li.addEventListener('mouseenter', () => { idx = i; updateSel(); });
       li.addEventListener('click', () => item.run());
       listEl.appendChild(li);
     });
   }
 
-  function updateSelection() {
-    const items = listEl.querySelectorAll('.cmd-item');
-    items.forEach((el, idx) => {
-      el.classList.toggle('selected', idx === selectedIdx);
-      el.setAttribute('aria-selected', String(idx === selectedIdx));
-      if (idx === selectedIdx) {
-        el.scrollIntoView({ block: 'nearest' });
-      }
+  function updateSel() {
+    listEl.querySelectorAll('.cmd-item').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
     });
   }
 
-  function filterCommands(raw: string) {
-    const q = raw.trim().toLowerCase();
-    clearOutput();
-    if (!q) {
-      filtered = [...commands];
-    } else {
-      filtered = commands.filter(c =>
-        c.cmd.toLowerCase().includes(q) ||
-        c.desc.toLowerCase().includes(q) ||
-        c.keywords.includes(q)
-      );
-    }
-    selectedIdx = 0;
-    renderList();
-  }
-
-  function executeTyped(raw: string): boolean {
-    const q = raw.trim().toLowerCase();
-    if (q === 'help') {
-      showOutput('Commands: cd <page>, theme <green|cyan|red|purple>, sim toggle, whoami, ls, open cv.pdf');
-      return true;
-    }
-    if (q === 'clear') {
-      clearOutput();
-      input.value = '';
-      filterCommands('');
-      return true;
-    }
-    const themeMatch = q.match(/^theme\s+(green|cyan|red|purple)$/);
-    if (themeMatch) {
-      setTheme(themeMatch[1]);
-      return true;
-    }
-    if (q === 'sim pause' || q === 'sim play' || q === 'sim toggle') {
-      window.dispatchEvent(new CustomEvent('toggle-bg-sim'));
-      showOutput('Toggled background CBF simulation.');
-      return true;
-    }
-    if (q === 'github') {
-      window.open('https://github.com/JCorbin406', '_blank', 'noopener');
-      closePalette();
-      return true;
-    }
-    return false;
-  }
-
-  function openPalette() {
+  function open() {
     overlay.hidden = false;
     input.value = '';
-    filterCommands('');
+    filtered = [...items];
+    idx = 0;
+    render();
     requestAnimationFrame(() => input.focus());
   }
 
-  function closePalette() {
-    overlay.hidden = true;
-    clearOutput();
-  }
-
-  window.addEventListener('open-command-palette', openPalette);
+  function close() { overlay.hidden = true; }
 
   window.addEventListener('keydown', (e) => {
     const target = e.target as HTMLElement | null;
     const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      if (overlay.hidden) openPalette();
-      else closePalette();
-      return;
-    }
-
-    if (e.key === '/' && !isInput && overlay.hidden) {
+      if (overlay.hidden) open(); else close();
+    } else if (e.key === '/' && !isInput && overlay.hidden) {
       e.preventDefault();
-      openPalette();
-      return;
-    }
-
-    if (!overlay.hidden && e.key === 'Escape') {
-      e.preventDefault();
-      closePalette();
+      open();
+    } else if (!overlay.hidden && e.key === 'Escape') {
+      close();
     }
   });
 
-  input.addEventListener('input', () => filterCommands(input.value));
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    filtered = !q ? [...items] : items.filter(it =>
+      it.label.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q) || it.keywords.includes(q)
+    );
+    idx = 0;
+    render();
+  });
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (filtered.length > 0) {
-        selectedIdx = (selectedIdx + 1) % filtered.length;
-        updateSelection();
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (filtered.length > 0) {
-        selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
-        updateSelection();
-      }
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (executeTyped(input.value)) return;
-      if (filtered[selectedIdx]) {
-        filtered[selectedIdx].run();
-      }
-    }
+    if (e.key === 'ArrowDown' && filtered.length) { e.preventDefault(); idx = (idx + 1) % filtered.length; updateSel(); }
+    else if (e.key === 'ArrowUp' && filtered.length) { e.preventDefault(); idx = (idx - 1 + filtered.length) % filtered.length; updateSel(); }
+    else if (e.key === 'Enter' && filtered[idx]) { e.preventDefault(); filtered[idx].run(); }
   });
 
-  closeBtn.addEventListener('click', closePalette);
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) closePalette();
-  });
+  closeBtn.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
 </script>
 
 <style>
@@ -252,206 +119,83 @@
     position: fixed;
     inset: 0;
     z-index: 300;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: min(14vh, 7rem) 1rem 2rem;
+    padding: min(16vh, 7rem) 1rem 2rem;
   }
 
-  .cmd-overlay[hidden] {
-    display: none;
-  }
+  .cmd-overlay[hidden] { display: none; }
 
   .cmd-modal {
     width: 100%;
-    max-width: 640px;
-    background: rgba(9, 13, 11, 0.97);
-    border: 1px solid var(--panel-border-strong);
-    border-radius: 8px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 32px rgba(var(--primary-rgb), 0.14);
+    max-width: 520px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
     overflow: hidden;
-  }
-
-  .cmd-header {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.55rem 0.85rem;
-    background: rgba(var(--primary-rgb), 0.06);
-    border-bottom: 1px solid var(--panel-border);
-  }
-
-  .cmd-dots {
-    display: flex;
-    gap: 6px;
-  }
-
-  .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-  }
-
-  .dot-r { background: #ff5f57; }
-  .dot-y { background: #ffbd2e; }
-  .dot-g { background: #28c840; }
-
-  .cmd-title {
-    font-size: 0.74rem;
-    color: var(--text-dim);
-  }
-
-  .cmd-close {
-    margin-left: auto;
-    background: none;
-    border: none;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    cursor: pointer;
-  }
-
-  .cmd-close:hover {
-    color: var(--primary);
   }
 
   .cmd-input-wrap {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--panel-border);
-  }
-
-  .cmd-prompt {
-    color: var(--amber);
-    font-weight: 700;
-    font-size: 1rem;
+    gap: 0.5rem;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border);
   }
 
   .cmd-input {
     flex: 1;
-    background: none;
     border: none;
-    color: #fff;
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
+    background: none;
+    color: var(--text-strong);
+    font-family: var(--font-body);
+    font-size: 0.94rem;
     outline: none;
   }
 
-  .cmd-input::placeholder {
-    color: var(--text-muted);
-  }
+  .cmd-input::placeholder { color: var(--text-muted); }
 
-  .cmd-output {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--panel-border);
-    background: rgba(var(--amber-rgb), 0.06);
-    color: var(--text);
-    font-size: 0.8rem;
-    white-space: pre-wrap;
-    line-height: 1.55;
+  .cmd-close {
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    cursor: pointer;
   }
 
   .cmd-list {
     list-style: none;
-    max-height: 320px;
+    max-height: 300px;
     overflow-y: auto;
     padding: 0.35rem;
   }
 
   .cmd-list :global(.cmd-item) {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
     padding: 0.55rem 0.75rem;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    font-size: 0.8rem;
-    border: 1px solid transparent;
   }
 
   .cmd-list :global(.cmd-item.selected) {
-    background: rgba(var(--primary-rgb), 0.11);
-    border-color: var(--panel-border);
+    background: rgba(var(--primary-rgb), 0.1);
   }
 
-  .cmd-list :global(.cmd-item-name) {
-    color: var(--primary);
-    font-weight: 700;
-    white-space: nowrap;
+  .cmd-list :global(.cmd-name) {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text-strong);
   }
 
-  .cmd-list :global(.cmd-item-desc) {
-    color: var(--text-dim);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .cmd-list :global(.cmd-item-tag) {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    border: 1px solid var(--panel-border);
-    border-radius: 3px;
-    padding: 0.08rem 0.4rem;
-    text-transform: uppercase;
-  }
-
-  .cmd-list :global(.cmd-item-tag.amber) {
-    color: var(--amber);
-    border-color: rgba(var(--amber-rgb), 0.45);
-    background: rgba(var(--amber-rgb), 0.08);
-  }
-
-  .cmd-list :global(.cmd-empty) {
-    padding: 1rem;
-    text-align: center;
-    color: var(--text-dim);
-    font-size: 0.82rem;
-  }
-
-  .cmd-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.55rem 0.9rem;
-    border-top: 1px solid var(--panel-border);
-    background: rgba(var(--primary-rgb), 0.03);
-    font-size: 0.7rem;
-    color: var(--text-muted);
-  }
-
-  .cmd-footer kbd {
-    border: 1px solid var(--panel-border);
-    border-radius: 3px;
-    padding: 0.02rem 0.28rem;
-    margin-right: 0.2rem;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-  }
-
-  .cmd-tip {
-    margin-left: auto;
-  }
-
-  @media (max-width: 600px) {
-    .cmd-list :global(.cmd-item) {
-      grid-template-columns: 1fr auto;
-    }
-
-    .cmd-list :global(.cmd-item-desc) {
-      grid-column: 1 / -1;
-      white-space: normal;
-      font-size: 0.75rem;
-    }
-
-    .cmd-tip {
-      display: none;
-    }
-  }
+  .cmd-list :global(.cmd-item.selected .cmd-name) { color: var(--primary); }
+  .cmd-list :global(.cmd-desc) { font-size: 0.78rem; color: var(--text-dim); }
+  .cmd-list :global(.cmd-empty) { padding: 1rem; text-align: center; font-size: 0.85rem; color: var(--text-dim); }
 </style>

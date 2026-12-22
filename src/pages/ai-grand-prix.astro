@@ -6,22 +6,22 @@ const flightNodes = [
     id: 'vision',
     name: 'ml_gsc_node / vision_node',
     short: 'Perception',
-    rate: '30+ Hz (Jetson 25W)',
-    summary: 'Monocular gate-corner & out-of-frame gate-surface-coordinate detection.',
+    rate: '30+ Hz',
+    summary: 'Monocular gate-corner and out-of-frame gate-surface-coordinate detection on Jetson Orin NX.',
     details: [
-      'GPU default (ml_gsc): TensorRT 10.3 FP16 RTMO-t gate-corner net + INT8 QAT out-of-frame Gate Segment Classifier (GSC).',
+      'GPU default (ml_gsc): TensorRT 10.3 FP16 RTMO-t gate-corner net (3.8 ms) + INT8 QAT out-of-frame Gate Segment Classifier (GSC) at 30+ fps (25 W).',
       'CPU fallback (v3): Zero-GPU classical C++ gate detector for running full closed-loop Gazebo races on any laptop.',
-      'Captures IMX477 frames (Argus/GStreamer) and stamps every sighting with exact hardware capture time.'
+      'Captures IMX477 frames (fixed 2.0 ms exposure via Argus/GStreamer) and stamps every sighting with exact hardware capture time.'
     ]
   },
   {
     id: 'fc_link',
     name: 'fc_link_node',
     short: 'FC Link',
-    rate: '200+ Hz (460.8k MSP)',
-    summary: 'Bidirectional Betaflight 4.4.3 bridge over serial MSP or lockstep SITL TCP.',
+    rate: '200+ Hz',
+    summary: 'Bidirectional Betaflight 4.4.3 interface over 460.8 kbaud MSP serial or lockstep SITL TCP.',
     details: [
-      'Polls 200+ Hz raw IMU (512 counts/g accel, 16.4 counts/(deg/s) gyro), attitude, and battery voltage telemetry.',
+      'Polls 200+ Hz raw IMU (512 counts/g accel, 16.4 counts/(deg/s) gyro), attitude, and battery voltage.',
       'Streams clamped RATE stick commands via MSP_SET_RAW_RC (AETR) with hardware stale-command failsafe leveling.',
       'Human safety pilot retains physical RC ARM/DISARM and MSP OVERRIDE switches at all times.'
     ]
@@ -30,103 +30,100 @@ const flightNodes = [
     id: 'estimator',
     name: 'estimator_node',
     short: '15-State ESKF',
-    rate: '200+ Hz IMU + OOSM',
-    summary: '15-state Error-State Kalman Filter with view-correlated gate-map fusion.',
+    rate: '200+ Hz + OOSM',
+    summary: '15-state Error-State Kalman Filter fusing inertial propagation with view-correlated gate-map measurements.',
     details: [
-      'Propagates position, velocity, orientation, and IMU biases at 200+ Hz on onboard inertial measurements.',
+      'Propagates position, velocity, orientation, and IMU biases at 200+ Hz from onboard inertial measurements.',
       'Rewinds up to 0.22 s via Out-Of-Sequence Measurement (OOSM) replay so detector latency never biases pose estimates.',
-      'Fuses full gate corners, close-range GSC partial edges, and Schmidt consider directions with zero external motion capture.'
+      'Fuses full gate corners, close-range GSC partial edges, and Schmidt consider directions with zero external motion capture (0.18 m median 1-sigma uncertainty).'
     ]
   },
   {
     id: 'guidance',
     name: 'guidance_node',
     short: 'SE(3) Control',
-    rate: '200 Hz RATE Loop',
-    summary: 'Minimum-snap trajectory tracking with SE(3) + tilt-prioritized SO(3) control.',
+    rate: '200 Hz',
+    summary: 'Minimum-snap trajectory tracking with SE(3) position and tilt-prioritized SO(3) rate control.',
     details: [
       'Tracks SHA-256-verified minimum-snap trajectory CSV tables with camera-tilt-aware heading planning.',
-      'Computes thrust & body-rate commands using SE(3) geometric position tracking and tilt-prioritized SO(3) attitude control.',
-      'Applies voltage-scaled throttle mapping directly into Betaflight RATE (acro) mode.'
+      'Computes thrust and body-rate commands via SE(3) geometric tracking and tilt-prioritized SO(3) attitude control (including 94° live / 119° SITL inverted Split-S maneuvers).',
+      'Matches measured 78–80 ms actuation lag with 50 ms state prediction + 30 ms thrust/yaw feedforward into Betaflight RATE mode (AIRMODE off).'
     ]
   },
   {
     id: 'sequencer',
     name: 'sequencer_node',
-    short: 'Mission FSM',
-    rate: 'Deterministic FSM',
-    summary: 'Preflight verification, pad camera-tilt check, geofence & attitude watchdogs.',
+    short: 'Sequencer',
+    rate: 'Mission FSM',
+    summary: 'Preflight checks, start-pad camera pitch verification, geofence & attitude watchdogs.',
     details: [
-      'Executes deterministic state machine: PREFLIGHT → WAIT_ARM → TAKEOFF → HOVER → COURSE → LAND.',
-      'Verifies mounted camera pitch on the start pad before launch and enforces geofence & tilt safety watchdogs.',
-      'Props-off dry run by default unless fly:=true is explicitly passed at launch.'
+      'Deterministic state machine: PREFLIGHT → WAIT_ARM → TAKEOFF → HOVER → COURSE → LAND.',
+      'Measures mounted camera pitch on the start pad before launch and enforces geofence and tilt watchdogs.',
+      'Props-off dry run by default unless fly:=true is explicitly typed on the command line.'
     ]
   },
   {
     id: 'slam',
     name: 'tools/slam (Offline)',
     short: 'Gate SLAM',
-    rate: 'Hand-Carried Walk',
-    summary: 'Monocular course mapping without surveying equipment.',
+    rate: 'Course Walk',
+    summary: 'Carry-by-hand monocular course mapping without surveying equipment.',
     details: [
-      'Carry the quadcopter through the physical race gates (./walk-course) to record monocular sightings.',
+      'Walk the quadcopter through physical race gates (./walk-course) to capture monocular sightings.',
       'Jointly solves 3D gate positions and orientations into a verified courses/<name>/ package.',
       'Locks course_map.json, knots.json, and min-snap tilt tables with SHA-256 provenance checks.'
     ]
   }
 ];
 
+const galleryItems = [
+  {
+    src: '/sulimo/strobe-gate6-splits.jpg',
+    caption: 'Long-exposure trajectory strobe: 119.1° inverted Gate 6 Split-S (3.14 g peak thrust, 9.85 s sim lap pace).',
+    alt: 'Gate 6 inverted Split-S long-exposure strobe trajectory'
+  },
+  {
+    src: '/sulimo/how-the-drone-sees.jpg',
+    caption: '4-panel onboard perception pipeline at 45 km/h: raw 2 ms frame → 3.8 ms TensorRT corners → PnP/GSC fusion → 3D ESKF belief.',
+    alt: 'How an autonomous racing drone sees at 45 km/h 4-panel visualization'
+  },
+  {
+    src: '/sulimo/sim-vs-real-parity.jpg',
+    caption: '1-millisecond digital twin parity over 2 full laps: 30.451 s Gazebo Lockstep SITL vs 30.450 s real Gimli flight.',
+    alt: 'Digital twin parity 1 millisecond over 2 full laps comparison'
+  },
+  {
+    src: '/sulimo/hardware-callout.jpg',
+    caption: 'Identical Anduril/Neros 6S racing airframe (1.87 kg AUW, 25 W Jetson Orin, Sony IMX477, zero hardware modifications).',
+    alt: 'Neros airframe hardware callout diagram on Arsenal-1 floor'
+  },
+  {
+    src: '/sulimo/system-architecture-33ms.jpg',
+    caption: 'Onboard autonomy architecture and 33.3 ms real-time vision frame budget on Jetson Orin NX.',
+    alt: 'Onboard autonomy architecture and 33.3ms real-time budget diagram'
+  },
+  {
+    src: '/sulimo/course-mapping-0185-plan.png',
+    caption: 'Hand-carried monocular Gate SLAM course reconstruction and minimum-snap trajectory spline.',
+    alt: 'Gate SLAM course plan and spline reconstruction'
+  },
+];
+
 const fleet = [
-  {
-    name: 'gandalf',
-    role: 'Finals Race Airframe',
-    tilt: '25° UP',
-    highlight: '23.92 s official two-lap race (11.90 s/lap) at Arsenal-1 Finals',
-    specs: 'Jetson Orin NX (JetPack 6.2) · IMX477 · Betaflight 4.4.3 RATE (AIRMODE off) · 460.8 kbaud MSP · 25° race tilt.'
-  },
-  {
-    name: 'gimli',
-    role: 'Primary 25° Competition Quad',
-    tilt: '25° UP',
-    highlight: 'Featured in the Sim-to-Real Parity FPV comparison (race15_25)',
-    specs: '1000 deg/s rates · acc_lpf_hz 25 · AIRMODE off · Primary high-speed tuning and validation airframe.'
-  },
-  {
-    name: 'legolas',
-    role: '15° Venue Reference Airframe',
-    tilt: '15° UP',
-    highlight: 'Baseline venue camera intrinsics (fx 1276.3, 0.55 px) & IMU calibration reference',
-    specs: 'Used for 15° trajectory sweeps, venue perception calibration, and cross-frame FC/camera validation.'
-  },
-  {
-    name: 'frodo',
-    role: 'Course-Walk & High-Rate Quad',
-    tilt: 'Variable',
-    highlight: 'Venue Gate SLAM course-mapping & high-rate RATE reference',
-    specs: 'Carried through physical courses for Gate SLAM reconstruction (pq1_walked_frodo_0212) and high-rate flight tests.'
-  },
-  {
-    name: 'gollum',
-    role: 'Gazebo SITL Benchmark Twin',
-    tilt: '0° / 15° / 25°',
-    highlight: 'Default Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL airframe',
-    specs: 'SysID-fitted first-principles propulsion, aerodynamic drag, and 2-branch Thevenin battery plant for sim-to-real parity.'
-  },
-  {
-    name: 'bilbo',
-    role: 'Early Calibration Pioneer',
-    tilt: '0° / 15°',
-    highlight: 'Early IMU & ChArUco camera calibration reference platform',
-    specs: 'Established initial 6-side accelerometer, static gyro drift, and hover-throttle characterization workflows.'
-  }
+  { name: 'gandalf', tilt: '25°', role: 'Finals Race Airframe', notes: '23.92 s official two-lap race (11.90 s/lap) at Arsenal-1; Jetson Orin NX, IMX477, Betaflight 4.4.3 RATE.' },
+  { name: 'gimli', tilt: '25°', role: 'Primary 25° Competition Quad', notes: 'Featured in 1 ms Sim-to-Real Parity & FPV video (race15_25); 1000 deg/s rates, AIRMODE off.' },
+  { name: 'legolas', tilt: '15°', role: '15° Venue Reference', notes: 'Baseline venue camera intrinsics (fx 1276.3, 0.55 px) & IMU calibration reference.' },
+  { name: 'frodo', tilt: 'Var', role: 'Course-Walk & High-Rate', notes: 'Venue Gate SLAM course reconstruction (pq1_walked_frodo_0212) & high-rate tests.' },
+  { name: 'gollum', tilt: '0–25°', role: 'Gazebo SITL Twin', notes: 'Default Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL plant with SysID battery/prop model.' },
+  { name: 'bilbo', tilt: '0–15°', role: 'Calibration Reference', notes: 'Early 6-side accelerometer, static gyro drift, and hover-throttle characterization airframe.' },
 ];
 
 const team = [
-  { name: 'Johnathan (Jack) Corbin', role: 'PhD Student, Robotics (AE)', linkedin: 'https://www.linkedin.com/in/johnathan-corbin-058077147/' },
-  { name: 'Brian Epstein', role: 'PhD Student, Mechanical Engineering', linkedin: 'https://www.linkedin.com/in/br-epstein/' },
-  { name: 'Alex Gross', role: 'PhD Student, Robotics', linkedin: 'https://www.linkedin.com/in/alexander-gross-8237a6185/' },
-  { name: 'Neel Shah', role: 'PhD Student, Robotics', linkedin: 'https://www.linkedin.com/in/neelshah8/' },
-  { name: 'Sidney Wise', role: 'GT Alumna (BS CompE / MS Robotics)', linkedin: 'https://www.linkedin.com/in/sidney-wise-0a939099/' },
+  { name: 'Johnathan (Jack) Corbin', role: 'SE(3) Control, Trajectories & Lockstep SITL', linkedin: 'https://www.linkedin.com/in/johnathan-corbin-058077147/' },
+  { name: 'Brian Epstein', role: 'SysID, Estimation & Flight Testing', linkedin: 'https://www.linkedin.com/in/br-epstein/' },
+  { name: 'Alex Gross', role: 'Systems Integration & Hardware', linkedin: 'https://www.linkedin.com/in/alexander-gross-8237a6185/' },
+  { name: 'Sidney Wise', role: 'TensorRT Perception & Gate SLAM', linkedin: 'https://www.linkedin.com/in/sidney-wise-0a939099/' },
+  { name: 'Neel Shah', role: 'Autonomy, Controls & Field Ops', linkedin: 'https://www.linkedin.com/in/neelshah8/' },
 ];
 
 const sulimoBibtex = `@software{sulimo2026,
@@ -140,777 +137,607 @@ const sulimoBibtex = `@software{sulimo2026,
 ---
 
 <BaseLayout
-  title="AI Grand Prix & Sulimo | Johnathan (Jack) Corbin"
+  title="AI Grand Prix & Sulimo — Johnathan (Jack) Corbin"
   description="Team AI of Sauron placed 5th overall (23.92 s, 20/20 gates) at the inaugural 2026 AI Grand Prix Finals and open-sourced Sulimo, our ROS 2 C++ autonomous drone racing stack."
-  ogImage="/sulimo/social-preview.png"
+  ogImage="/sulimo/drone-factory-floor.jpg"
 >
-  <div class="page-container wide">
-    <!-- Hero -->
-    <section class="aigp-hero">
-      <div class="hero-badges">
-        <span class="badge badge-amber">2026 AI Grand Prix Finals</span>
-        <span class="badge">Team AI of Sauron · Georgia Tech</span>
-        <span class="badge">Open-Source Release v1.0.0</span>
-      </div>
-      <h1>// ai_grand_prix &amp; sulimo</h1>
-      <p class="hero-lead">
-        Competed in the inaugural <strong>AI Grand Prix</strong> — an international autonomous drone racing
-        championship founded by <strong>Anduril Industries</strong> with the <strong>Drone Champions League (DCL)</strong>
-        and <strong>Neros Technologies</strong>, where identical 6S racing quadcopters fly purely on onboard code
-        with zero human piloting and zero external motion capture.
+  <article class="container article">
+    <a href="/projects" class="back-link mono">← Back to Projects</a>
+
+    <header class="article-head">
+      <span class="pill-accent">2026 AI Grand Prix · Team AI of Sauron · Arsenal-1, Ohio</span>
+      <h1>Autonomous Drone Racing &amp; Sulimo</h1>
+      <p class="lead">
+        Competed in the inaugural <strong>AI Grand Prix</strong> — founded by Anduril Industries with the
+        Drone Champions League (DCL), Neros Technologies, and JobsOhio — where identical 6S racing quadcopters
+        fly purely on onboard code with zero human piloting, zero hardware mods, and zero external motion capture.
       </p>
-      <div class="hero-actions">
-        <a href="#sulimo" class="btn btn-amber">[ Explore Sulimo Stack ↓ ]</a>
-        <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener" class="btn">[ GitHub: AIofSauron/sulimo ↗ ]</a>
-        <a href="https://aiofsauron.github.io/sulimo/" target="_blank" rel="noopener" class="btn btn-ghost">[ Documentation ↗ ]</a>
+
+      <nav class="inline-toc mono" aria-label="On this page">
+        <span>Jump to:</span>
+        <a href="#campaign">Campaign</a>
+        <a href="#my-role">My Role</a>
+        <a href="#sulimo">Sulimo Stack</a>
+        <a href="#architecture">Flight Graph</a>
+        <a href="#gallery">Visuals &amp; Telemetry</a>
+        <a href="#fleet">Fleet</a>
+        <a href="#team">Team &amp; Press</a>
+      </nav>
+    </header>
+
+    <!-- Hero Factory Floor Photo -->
+    <figure class="hero-photo">
+      <button
+        type="button"
+        class="zoom-trigger"
+        data-src="/sulimo/drone-factory-floor.jpg"
+        data-caption="Team AI of Sauron's identical Anduril/Neros 6S racing quadcopter on the Arsenal-1 factory floor in Ashville, Ohio. Official photography © 2026 Anduril Industries."
+        aria-label="Inspect full-resolution factory floor photo"
+      >
+        <img
+          src="/sulimo/drone-factory-floor.jpg"
+          alt="Team AI of Sauron Neros racing drone on the Anduril Arsenal-1 factory floor in Ohio"
+        />
+      </button>
+      <figcaption class="text-dim">
+        Team AI of Sauron's identical Anduril/Neros 6S racing quadcopter on the Arsenal-1 factory floor in Ashville, Ohio.
+        Official photography &copy; 2026 Anduril Industries.
+      </figcaption>
+    </figure>
+
+    <!-- Hairline Stats Strip -->
+    <section class="stats-strip" aria-label="Finals results">
+      <div class="stat-item">
+        <span class="stat-num">5th</span>
+        <span class="stat-lbl">Overall (of 3,000+)</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">23.92 s</span>
+        <span class="stat-lbl">Official 2-Lap Time</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">1 ms</span>
+        <span class="stat-lbl">Sim-to-Real Parity</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">0 MoCap</span>
+        <span class="stat-lbl">Monocular + IMU Only</span>
       </div>
     </section>
 
-    <!-- Key Telemetry Stats -->
-    <section class="stat-grid" aria-label="Competition results">
-      <div class="stat-card">
-        <span class="stat-value">5th Overall</span>
-        <span class="stat-label">2026 Finals · Arsenal-1, Ohio</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value primary">23.92 s</span>
-        <span class="stat-label">Official 2-Lap Time (11.90 s/lap)</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value">20 / 20</span>
-        <span class="stat-label">Gates Cleared Autonomously</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value primary">Top 10</span>
-        <span class="stat-label">Out of 3,000+ Global Teams</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value">0 MoCap</span>
-        <span class="stat-label">Monocular Camera + IMU Only</span>
-      </div>
+    <!-- The Competition -->
+    <section id="campaign" class="section section-divider">
+      <h2>The 2026 Campaign</h2>
+      <ol class="timeline">
+        <li>
+          <div class="tl-meta mono">Stage 01 · Virtual Qualifiers</div>
+          <h3>7th globally out of 3,000+ registered teams</h3>
+          <p class="text-dim">
+            Engineered a classical, model-based perception, state estimation, and control pipeline built
+            from day one for deterministic sim-to-real transfer rather than black-box reinforcement learning.
+          </p>
+        </li>
+        <li>
+          <div class="tl-meta mono">Stage 02 · Physical Qualifiers (Sep 2026 · Costa Mesa, CA)</div>
+          <h3>4th place out of 15 teams — first hardware contact to 16 autonomous gates in 8 days</h3>
+          <p class="text-dim">
+            Transitioned our autonomy stack onto physical Neros 6S racing drones with onboard 25 W NVIDIA Jetson
+            Orin compute — going from first touch on the hardware to clearing all 16 gates autonomously in 8 days
+            to qualify for Finals.
+          </p>
+        </li>
+        <li>
+          <div class="tl-meta mono">Stage 03 · Season 1 Finals (Dec 7–11, 2026 · Arsenal-1, Ohio)</div>
+          <h3>5th overall — 23.92 s official two-lap race (20/20 gates)</h3>
+          <p class="text-dim">
+            Competing among the top 10 finalists for a $500,000 prize pool, our finals airframe
+            (<code>gandalf</code>) completed all 20 gates autonomously (~11.96 s/lap). Immediately after Finals,
+            we released the complete software stack as <strong>Sulimo</strong>.
+          </p>
+        </li>
+      </ol>
     </section>
 
-    <!-- Competition Journey -->
-    <section class="section">
-      <h2>// competition_campaign</h2>
-      <div class="journey-grid">
-        <div class="panel journey-step">
-          <div class="step-meta">
-            <span class="badge">Stage 01</span>
-            <span class="text-amber step-rank">7th / ~3,000 Teams</span>
-          </div>
-          <h3>Virtual Qualifiers</h3>
-          <p class="text-dim">
-            Over 3,000 teams registered worldwide to build autonomous drone racing software in simulation.
-            Team <strong>AI of Sauron</strong> qualified 7th globally using a classical, model-based perception,
-            estimation, and control pipeline built for clean sim-to-real transfer.
-          </p>
-        </div>
-
-        <div class="panel journey-step">
-          <div class="step-meta">
-            <span class="badge">Stage 02</span>
-            <span class="text-amber step-rank">4th Place · Costa Mesa, CA</span>
-          </div>
-          <h3>Physical Qualifiers</h3>
-          <p class="text-dim">
-            Transitioned our autonomy stack onto physical Neros 6S racing quadcopters with onboard NVIDIA Jetson
-            Orin NX compute. Navigated real-world motion blur, lighting changes, and airframe dynamics to place
-            4th and punch our ticket to the global championship finals.
-          </p>
-        </div>
-
-        <div class="panel journey-step featured-step">
-          <div class="step-meta">
-            <span class="badge badge-amber">Stage 03 · Dec 11, 2026</span>
-            <span class="text-amber step-rank">5th Overall · Arsenal-1, OH</span>
-          </div>
-          <h3>Season 1 Championship Finals</h3>
-          <p class="text-dim">
-            At Anduril's Arsenal-1 facility in Ohio competing for a $500,000 prize pool, our finals quad
-            (<code>gandalf</code>) completed all 20 gates across two laps in <strong>23.92 seconds</strong>
-            (11.90 s/lap), earning <strong>5th place worldwide</strong>. Immediately after Finals, we
-            open-sourced the entire flight stack as <strong>Sulimo</strong>.
-          </p>
-        </div>
-      </div>
-
-      <div class="panel philosophy-panel">
-        <h3><span class="text-amber">▸</span> Why Model-Based Classical Autonomy + Targeted Vision?</h3>
-        <p class="text-dim">
-          While many competitors bet on end-to-end reinforcement learning, our Georgia Tech team engineered a
-          deterministic <strong>ROS 2 Humble C++17</strong> stack grounded in first-principles physics:
-          a 15-state Error-State Kalman Filter with latency-compensating OOSM rewind, minimum-snap trajectories,
-          SE(3) + tilt-prioritized SO(3) geometric rate control, and tightly scoped TensorRT gate-corner/surface
-          detectors. That modularity made sim-to-real debugging transparent, repeatable, and fast in the field.
-        </p>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- DEDICATED SULIMO SECTION                                  -->
-    <!-- ========================================================= -->
-    <section id="sulimo" class="section sulimo-section">
-      <div class="sulimo-banner panel">
-        <div class="sulimo-brand-row">
-          <img src="/sulimo/logo.svg" alt="Sulimo logo" class="sulimo-logo" width="84" height="84" />
-          <div class="sulimo-brand-text">
-            <div class="sulimo-title-line">
-              <h2 class="sulimo-heading">// sulimo</h2>
-              <span class="badge badge-amber">v1.0.0 Open Source</span>
-              <span class="badge">ROS 2 Humble · C++17</span>
-            </div>
-            <p class="text-dim">
-              <strong>Sulimo</strong> is our open-source autonomous drone racing stack frozen directly from
-              our 2026 AI Grand Prix Finals software. It flies a 6S racing quadcopter autonomously from
-              takeoff through a multi-gate race course and back to landing using only a monocular IMX477 camera,
-              Betaflight 4.4.3 IMU telemetry, and a Gate SLAM map — plus full-stack <strong>Gazebo Harmonic +
-              Betaflight Lockstep SITL</strong> simulation so anyone can fly autonomous races on a laptop.
-            </p>
-            <div class="sulimo-links">
-              <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener" class="btn btn-amber">[ Repository ↗ ]</a>
-              <a href="https://aiofsauron.github.io/sulimo/" target="_blank" rel="noopener" class="btn">[ Full Docs &amp; Tutorials ↗ ]</a>
-              <a href="https://github.com/AIofSauron/sulimo/releases/tag/v1.0.0" target="_blank" rel="noopener" class="btn btn-ghost">[ Release v1.0.0 ↗ ]</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sim-to-Real Parity Video/GIF Showcase -->
-      <div class="panel media-showcase">
-        <div class="showcase-header">
-          <h3><span class="text-amber">▸</span> Sim-to-Real Parity: Gazebo Lockstep SITL vs. Real Onboard Flight</h3>
-          <a
-            href="https://github.com/AIofSauron/sulimo/releases/download/v1.0.0/race15_sim_vs_real_balcony_1x_audio.mp4"
-            target="_blank"
-            rel="noopener"
-            class="btn btn-ghost"
-          >
-            [ Full 1920×1216 MP4 w/ Audio ↗ ]
-          </a>
-        </div>
-        <div class="gif-frame">
+    <!-- My Role + Ohio Team Jersey Portrait -->
+    <section id="my-role" class="section section-divider">
+      <div class="role-card card">
+        <div class="role-photo">
           <img
-            src="/sulimo/sim_vs_real_balcony_preview.gif"
-            alt="Sim-to-Real FPV comparison: Gazebo Harmonic + Betaflight SITL (top-left), real onboard FPV on gimli (top-right), and West Balcony whole-course overview (bottom)"
+            src="/sulimo/jack-aigp-jersey.jpg"
+            alt="Johnathan (Jack) Corbin wearing the AI Grand Prix team jersey at Anduril Arsenal-1 in Ohio"
             loading="lazy"
           />
         </div>
-        <p class="media-caption text-dim">
-          <strong>Top-left:</strong> Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL (25° calibrated) &nbsp;|&nbsp;
-          <strong>Top-right:</strong> Real onboard FPV (<code>gimli</code>, <code>race15_25</code>) &nbsp;|&nbsp;
-          <strong>Bottom:</strong> West Balcony whole-course overview.
-        </p>
+        <div class="role-body">
+          <span class="pill-accent">My Role on Team AI of Sauron</span>
+          <h2>SE(3) Flight Control, Trajectory Planning &amp; Lockstep SITL</h2>
+          <p class="text-dim">
+            Led flight control, trajectory optimization, and closed-loop simulation parity — bridging
+            first-principles quadcopter dynamics in Gazebo to high-speed real-world flights in Ohio:
+          </p>
+          <ul class="role-bullets">
+            <li><strong>Inverted Split-S Aerobatics:</strong> Full tilt-prioritized SO(3) attitude control executing 94.2° live / 119.1° SITL inverted Gate 6 Split-S maneuvers.</li>
+            <li><strong>1 ms Digital Twin Parity:</strong> Built the Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL loop matching real two-lap flights within 1 millisecond (<code>30.451 s</code> SITL vs. <code>30.450 s</code> real).</li>
+            <li><strong>AIRMODE OFF &amp; Sub-10 s Trajectories:</strong> Diagnosed Betaflight AIRMODE recovery instability and generated camera-tilt-aware minimum-snap trajectories pushing sub-10 s simulated lap pace.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Sulimo Section -->
+    <section id="sulimo" class="section section-divider">
+      <div class="sulimo-head">
+        <img src="/sulimo/logo.svg" alt="Sulimo logo" width="64" height="64" class="sulimo-logo" />
+        <div>
+          <h2>Sulimo — Open-Source Drone Racing Stack</h2>
+          <p class="text-dim">
+            Frozen directly from our 2026 Finals flight software (<code>v1.0.0</code>). Runs a deterministic
+            <strong>ROS 2 Humble C++17</strong> flight graph on hardware and in <strong>Gazebo Harmonic +
+            Betaflight 4.4.3 Lockstep SITL</strong> — including a zero-GPU CPU detector so anyone can fly
+            autonomous races on a laptop.
+          </p>
+        </div>
       </div>
 
-      <!-- Interactive ROS 2 Flight Graph Explorer -->
-      <div class="panel arch-explorer">
-        <div class="arch-top">
-          <h3><span class="text-amber">▸</span> Interactive Flight Graph Architecture</h3>
-          <span class="text-dim arch-hint">Click any node to inspect rate, inputs, and algorithms</span>
+      <div class="sulimo-cta">
+        <a href="https://github.com/AIofSauron/sulimo" target="_blank" rel="noopener" class="btn btn-primary">GitHub: AIofSauron/sulimo ↗</a>
+        <a href="https://aiofsauron.github.io/sulimo/" target="_blank" rel="noopener" class="btn">Documentation &amp; Tutorials ↗</a>
+        <a href="https://github.com/AIofSauron/sulimo/releases/tag/v1.0.0" target="_blank" rel="noopener" class="btn btn-subtle">Release v1.0.0 ↗</a>
+      </div>
+
+      <!-- Live Flight Videos: Sim-to-Real Parity + Onboard Vision Detector -->
+      <div class="video-showcase">
+        <figure class="media-figure">
+          <video
+            autoplay
+            muted
+            loop
+            playsinline
+            controls
+            preload="metadata"
+            poster="/sulimo/loop-sim-vs-real-poster.jpg"
+            src="/sulimo/loop-sim-vs-real-finish.mp4"
+          ></video>
+          <figcaption class="text-dim">
+            <strong>Sim-to-Real Parity Finish (1.0× Real-Time):</strong> Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL (top-left),
+            real onboard FPV on <code>gimli</code> (top-right), and West Balcony whole-course 3D overview (bottom).
+            <a
+              href="https://github.com/AIofSauron/sulimo/releases/download/v1.0.0/race15_sim_vs_real_balcony_1x_audio.mp4"
+              target="_blank"
+              rel="noopener"
+            >
+              Full 1920×1216 MP4 with audio ↗
+            </a>
+          </figcaption>
+        </figure>
+
+        <figure class="media-figure">
+          <video
+            autoplay
+            muted
+            loop
+            playsinline
+            controls
+            preload="metadata"
+            poster="/sulimo/loop-gate9-poster.jpg"
+            src="/sulimo/loop-gate9-halfloop-detector.mp4"
+          ></video>
+          <figcaption class="text-dim">
+            <strong>Live Onboard Perception — Gate 9 Stacked Half-Loop (0.5× Slow-Mo):</strong> Real-time TensorRT gate-corner
+            detections, PnP range lock-on, and reprojected 3D course map compared side by side between Gazebo SITL (left)
+            and physical Gimli flight (right).
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- Interactive ROS 2 Flight Graph -->
+      <div id="architecture" class="arch-box card">
+        <div class="arch-head">
+          <h3>Interactive ROS 2 C++17 Flight Graph</h3>
+          <span class="mono text-muted">Click a node to inspect</span>
         </div>
 
-        <div class="pipeline-strip" role="tablist" aria-label="Sulimo ROS 2 flight nodes">
+        <div class="node-tabs" role="tablist" aria-label="Sulimo flight graph nodes">
           {flightNodes.map((node, i) => (
             <button
               type="button"
-              class:list={['pipe-node', { active: i === 0 }]}
+              class:list={['node-tab', { active: i === 0 }]}
               data-node={node.id}
               role="tab"
               aria-selected={i === 0 ? 'true' : 'false'}
             >
-              <span class="pipe-idx">0{i + 1}</span>
-              <span class="pipe-short">{node.short}</span>
-              <span class="pipe-rate">{node.rate}</span>
+              <span class="nt-name">{node.short}</span>
+              <span class="nt-rate mono">{node.rate}</span>
             </button>
           ))}
         </div>
 
-        <div class="node-inspector" id="node-inspector">
-          {flightNodes.map((node, i) => (
-            <div class:list={['inspector-pane', { active: i === 0 }]} data-pane={node.id} hidden={i !== 0}>
-              <div class="inspector-head">
-                <code class="inspector-name">{node.name}</code>
-                <span class="badge badge-amber">{node.rate}</span>
-              </div>
-              <p class="inspector-summary">{node.summary}</p>
-              <ul class="inspector-list">
-                {node.details.map(item => <li>{item}</li>)}
-              </ul>
+        {flightNodes.map((node, i) => (
+          <div class:list={['node-detail', { active: i === 0 }]} data-pane={node.id} hidden={i !== 0}>
+            <div class="nd-top">
+              <code>{node.name}</code>
+              <span class="pill-accent">{node.rate}</span>
             </div>
-          ))}
-        </div>
+            <p class="nd-summary">{node.summary}</p>
+            <ul>
+              {node.details.map(d => <li>{d}</li>)}
+            </ul>
+          </div>
+        ))}
       </div>
 
-      <!-- Core Subsystems Grid -->
-      <div class="subsystems-grid">
-        <div class="panel subsystem-card">
-          <h3><span class="text-amber">◆</span> Dual Perception (<code>ml_gsc</code> &amp; <code>v3</code>)</h3>
-          <p class="text-dim">
-            On Jetson Orin NX (25 W), concurrent <strong>TensorRT 10.3 FP16</strong> RTMO gate-corner regression
-            and an <strong>INT8 QAT</strong> out-of-frame Gate Segment Classifier run at 30+ fps. For GPU-less
-            laptops, our classical C++ <code>v3</code> detector runs full simulated races on CPU alone.
-          </p>
-        </div>
-
-        <div class="panel subsystem-card">
-          <h3><span class="text-amber">◆</span> 15-State ESKF + OOSM Rewind</h3>
-          <p class="text-dim">
-            Fuses 200+ Hz Betaflight IMU propagation with view-correlated gate-map measurements and partial
-            close-range GSC edges. Rewinds up to <code>0.22 s</code> to fuse every frame at its exact capture
-            timestamp with zero latency bias.
-          </p>
-        </div>
-
-        <div class="panel subsystem-card">
-          <h3><span class="text-amber">◆</span> Min-Snap + SE(3) RATE Control</h3>
-          <p class="text-dim">
-            Minimum-snap trajectories with camera-tilt-aware heading tables keep upcoming gates centered in the
-            monocular FOV. Tracked via SE(3) position and tilt-prioritized SO(3) body-rate control over 460.8 kbaud MSP.
-          </p>
-        </div>
-
-        <div class="panel subsystem-card">
-          <h3><span class="text-amber">◆</span> Gate SLAM &amp; Zero-Env Reproducibility</h3>
-          <p class="text-dim">
-            Carry the quad through any physical venue (<code>./walk-course</code>) to solve 3D gate poses and
-            generate SHA-256-locked course bundles. Zero shell environment variables — every flight is fully
-            reproducible from a single typed <code>bundle.json</code>.
-          </p>
-        </div>
-      </div>
-
-      <!-- Engineering Plots & Visual Gallery -->
-      <div class="gallery-section">
-        <h3 class="sub-heading">$ ls docs/architecture/img/</h3>
+      <!-- Rich Visuals & Telemetry Gallery -->
+      <div id="gallery" class="gallery-block">
+        <h3>Engineering Visuals &amp; Telemetry</h3>
+        <p class="text-dim gallery-sub">Click any figure to inspect full resolution.</p>
         <div class="gallery-grid">
-          <figure class="panel gallery-card">
-            <button type="button" class="gallery-zoom" data-src="/sulimo/course-mapping-0185-plan.png" data-caption="Gate SLAM reconstructed 3D course plan & gate geometry">
-              <img src="/sulimo/course-mapping-0185-plan.png" alt="Gate SLAM course mapping plan view" loading="lazy" />
-            </button>
-            <figcaption class="text-dim">Gate SLAM course plan &amp; trajectory spline reconstruction</figcaption>
-          </figure>
-
-          <figure class="panel gallery-card">
-            <button type="button" class="gallery-zoom" data-src="/sulimo/course-mapping-0185-heading.png" data-caption="Camera-tilt-aware heading optimization along the race track">
-              <img src="/sulimo/course-mapping-0185-heading.png" alt="Camera-tilt-aware heading plan plot" loading="lazy" />
-            </button>
-            <figcaption class="text-dim">Camera-tilt-aware heading optimization (<code>make_tilt_tables.py</code>)</figcaption>
-          </figure>
-
-          <figure class="panel gallery-card">
-            <button type="button" class="gallery-zoom" data-src="/sulimo/no_hole_real_vs_sim.jpg" data-caption="Real onboard IMX477 imagery vs. calibrated Gazebo Harmonic camera realism stage">
-              <img src="/sulimo/no_hole_real_vs_sim.jpg" alt="Real vs Gazebo camera realism comparison" loading="lazy" />
-            </button>
-            <figcaption class="text-dim">Real onboard FPV vs. calibrated Gazebo camera realism stage</figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <!-- Reference Fleet -->
-      <div class="panel fleet-panel">
-        <div class="fleet-header">
-          <h3><span class="text-amber">▸</span> 2026 Competition Fleet</h3>
-          <span class="text-dim fleet-hint">Sanitized calibration &amp; Betaflight profiles in-repo</span>
-        </div>
-        <div class="fleet-grid">
-          {fleet.map(drone => (
-            <div class:list={['fleet-card', { finals: drone.name === 'gandalf' }]}>
-              <div class="fleet-top">
-                <code class="fleet-name">{drone.name}</code>
-                <span class="tag">{drone.tilt}</span>
-              </div>
-              <div class="fleet-role text-amber">{drone.role}</div>
-              <p class="fleet-highlight">{drone.highlight}</p>
-              <p class="fleet-specs text-dim">{drone.specs}</p>
-            </div>
+          {galleryItems.map(item => (
+            <figure class="gallery-item">
+              <button type="button" class="gallery-btn" data-src={item.src} data-caption={item.caption}>
+                <img src={item.src} alt={item.alt} loading="lazy" />
+              </button>
+              <figcaption class="text-dim">{item.caption}</figcaption>
+            </figure>
           ))}
         </div>
       </div>
 
-      <!-- Quickstart + BibTeX -->
-      <div class="bottom-two-col">
-        <div class="panel quickstart-panel">
-          <h3><span class="text-amber">▸</span> Try Sulimo in Simulation (No Drone or GPU)</h3>
-          <p class="text-dim" style="font-size: 0.82rem;">
-            Fly a full closed-loop 2-lap autonomous race in Gazebo Harmonic + Betaflight 4.4.3 Lockstep SITL
-            on Ubuntu 22.04 / WSL2 using the CPU-only <code>v3</code> detector:
-          </p>
+      <!-- Compact Fleet Table -->
+      <div id="fleet" class="fleet-block">
+        <h3>2026 Competition Fleet</h3>
+        <div class="table-wrap">
+          <table class="fleet-table">
+            <thead>
+              <tr>
+                <th>Airframe</th>
+                <th>Tilt</th>
+                <th>Role</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fleet.map(d => (
+                <tr class:list={[{ finals: d.name === 'gandalf' }]}>
+                  <td><code>{d.name}</code></td>
+                  <td class="mono">{d.tilt}</td>
+                  <td><strong>{d.role}</strong></td>
+                  <td class="text-dim">{d.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quickstart & BibTeX -->
+      <div class="extras-stack">
+        <details class="extra-details">
+          <summary>Quickstart: Fly a simulated 2-lap race on CPU (no GPU or drone)</summary>
           <pre class="code-block"><code>git clone https://github.com/AIofSauron/sulimo.git
 cd sulimo
 python3 tools/scenario.py scenarios/setup_sim_cpu.yaml
 python3 tools/scenario.py sim/scenarios/course_gazebo_v3_cpu.yaml</code></pre>
-        </div>
+        </details>
 
-        <div class="panel cite-panel">
-          <div class="cite-header">
-            <h3><span class="text-amber">▸</span> Cite Sulimo</h3>
-            <button type="button" class="copy-btn" id="copy-sulimo-bib" data-copy={sulimoBibtex}>[copy bibtex]</button>
+        <details class="extra-details">
+          <summary>BibTeX citation for Sulimo v1.0.0</summary>
+          <div class="bib-wrap">
+            <button type="button" class="copy-btn bib-btn" id="copy-sulimo-bib" data-copy={sulimoBibtex}>copy</button>
+            <pre class="code-block"><code>{sulimoBibtex}</code></pre>
           </div>
-          <pre class="code-block"><code>{sulimoBibtex}</code></pre>
-        </div>
+        </details>
       </div>
     </section>
 
     <!-- Team & Press -->
-    <section class="section">
-      <h2>// team_ai_of_sauron &amp; press</h2>
-      <div class="panel team-panel">
-        <div class="team-layout">
-          <div class="team-photo-wrap">
-            <img
-              src="/sulimo/team_roster_4x5.png"
-              alt="Team AI of Sauron — 5th Place (23.92 s) at the 2026 AI Grand Prix Finals: Brian Epstein, Johnathan (Jack) Corbin, Alex Gross, Sidney Wise, Neel Shah"
-              loading="lazy"
-            />
-          </div>
-          <div class="team-info">
-            <h3>Georgia Tech Robotics &amp; Mechanical Engineering</h3>
-            <p class="text-dim">
-              Five Georgia Tech graduate students and alumni who took a model-based flight stack from
-              virtual qualifiers to the live championship stage at Arsenal-1.
-            </p>
-            <ul class="roster-list">
-              {team.map(member => (
-                <li>
-                  <a href={member.linkedin} target="_blank" rel="noopener" class="roster-name">{member.name}</a>
-                  <span class="text-dim roster-role">{member.role}</span>
-                </li>
-              ))}
-            </ul>
+    <section id="team" class="section section-divider">
+      <h2>Team AI of Sauron &amp; Press</h2>
+      <figure class="team-banner">
+        <button
+          type="button"
+          class="zoom-trigger"
+          data-src="/sulimo/team-roster-paper.jpg"
+          data-caption="Team AI of Sauron — Brian Epstein, Jack Corbin, Alex Gross, Sidney Wise, and Neel Shah at the 2026 AI Grand Prix Finals (Arsenal-1, Ohio). Official photography © 2026 Anduril Industries."
+          aria-label="Inspect full-resolution team photo"
+        >
+          <img
+            src="/sulimo/team-roster-paper.jpg"
+            alt="Team AI of Sauron — Brian Epstein, Jack Corbin, Alex Gross, Sidney Wise, Neel Shah at the 2026 AI Grand Prix Finals"
+            loading="lazy"
+          />
+        </button>
+      </figure>
 
-            <div class="press-block">
-              <div class="press-label text-amber">$ cat press_links.txt</div>
-              <div class="press-links">
-                <a
-                  href="https://www.me.gatech.edu/news/woodruff-school-team-ranks-among-top-10-ai-drone-competition"
-                  target="_blank"
-                  rel="noopener"
-                  class="btn btn-ghost"
-                >
-                  [ Georgia Tech Woodruff School Feature ↗ ]
-                </a>
-                <a
-                  href="https://dronechampionsleague.com/ai-grand-prix-ohio-2026-results/"
-                  target="_blank"
-                  rel="noopener"
-                  class="btn btn-ghost"
-                >
-                  [ DCL 2026 Finals Results ↗ ]
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
+      <ul class="roster">
+        {team.map(m => (
+          <li>
+            <a href={m.linkedin} target="_blank" rel="noopener">{m.name} ↗</a>
+            <span class="text-dim">{m.role}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div class="press-links">
+        <a href="https://www.me.gatech.edu/news/woodruff-school-team-ranks-among-top-10-ai-drone-competition" target="_blank" rel="noopener" class="btn btn-subtle">
+          Georgia Tech Woodruff School Feature ↗
+        </a>
+        <a href="https://dronechampionsleague.com/ai-grand-prix-ohio-2026-results/" target="_blank" rel="noopener" class="btn btn-subtle">
+          DCL 2026 Finals Official Results ↗
+        </a>
       </div>
     </section>
-  </div>
 
-  <!-- Lightbox Modal for Engineering Plots -->
+    <nav class="next-strip" aria-label="Continue exploring">
+      <span class="next-strip-label">Continue exploring</span>
+      <div class="next-strip-links">
+        <a href="/research">PhD Research &amp; Papers →</a>
+        <a href="/simulation">Interactive CBF Sandbox →</a>
+        <a href="/projects">All Projects →</a>
+      </div>
+    </nav>
+  </article>
+
+  <!-- Lightbox with Keyboard Prev/Next Navigation -->
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
     <div class="lightbox-inner">
-      <button type="button" class="lightbox-close" id="lightbox-close">[close · esc]</button>
+      <div class="lightbox-bar">
+        <div class="lightbox-nav">
+          <button type="button" class="btn btn-subtle" id="lightbox-prev" aria-label="Previous image">← Prev</button>
+          <span class="lightbox-count mono" id="lightbox-count"></span>
+          <button type="button" class="btn btn-subtle" id="lightbox-next" aria-label="Next image">Next →</button>
+        </div>
+        <button type="button" class="btn btn-subtle lightbox-close" id="lightbox-close">Close (Esc)</button>
+      </div>
       <img id="lightbox-img" src="" alt="" />
-      <p id="lightbox-caption" class="text-dim"></p>
+      <p id="lightbox-caption"></p>
     </div>
   </div>
 </BaseLayout>
 
 <script>
-  // Interactive Flight Graph Node Inspector
-  const nodeBtns = document.querySelectorAll<HTMLButtonElement>('.pipe-node');
-  const panes = document.querySelectorAll<HTMLElement>('.inspector-pane');
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.node-tab');
+  const panes = document.querySelectorAll<HTMLElement>('.node-detail');
 
-  nodeBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.node;
-      nodeBtns.forEach(b => {
-        const isAct = b.dataset.node === target;
-        b.classList.toggle('active', isAct);
-        b.setAttribute('aria-selected', String(isAct));
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset.node;
+      tabs.forEach(t => {
+        const act = t.dataset.node === id;
+        t.classList.toggle('active', act);
+        t.setAttribute('aria-selected', String(act));
       });
       panes.forEach(p => {
-        const isAct = p.dataset.pane === target;
-        p.classList.toggle('active', isAct);
-        p.hidden = !isAct;
+        const act = p.dataset.pane === id;
+        p.classList.toggle('active', act);
+        p.hidden = !act;
       });
     });
   });
 
-  // Copy BibTeX button
   const copyBtn = document.getElementById('copy-sulimo-bib');
   copyBtn?.addEventListener('click', async () => {
-    const text = copyBtn.getAttribute('data-copy') || '';
     try {
-      await navigator.clipboard.writeText(text);
-      copyBtn.textContent = '[copied!]';
+      await navigator.clipboard.writeText(copyBtn.getAttribute('data-copy') || '');
+      copyBtn.textContent = 'copied!';
       copyBtn.classList.add('copied');
-      setTimeout(() => {
-        copyBtn.textContent = '[copy bibtex]';
-        copyBtn.classList.remove('copied');
-      }, 1800);
-    } catch {
-      copyBtn.textContent = '[copy failed]';
-    }
+      setTimeout(() => { copyBtn.textContent = 'copy'; copyBtn.classList.remove('copied'); }, 1600);
+    } catch { copyBtn.textContent = 'failed'; }
   });
 
-  // Lightbox
-  const lightbox = document.getElementById('lightbox')!;
+  const lb = document.getElementById('lightbox')!;
   const lbImg = document.getElementById('lightbox-img') as HTMLImageElement;
   const lbCap = document.getElementById('lightbox-caption')!;
+  const lbCount = document.getElementById('lightbox-count')!;
+  const lbPrev = document.getElementById('lightbox-prev') as HTMLButtonElement;
+  const lbNext = document.getElementById('lightbox-next') as HTMLButtonElement;
   const lbClose = document.getElementById('lightbox-close')!;
 
-  document.querySelectorAll<HTMLButtonElement>('.gallery-zoom').forEach(btn => {
-    btn.addEventListener('click', () => {
-      lbImg.src = btn.dataset.src || '';
-      lbImg.alt = btn.dataset.caption || '';
-      lbCap.textContent = btn.dataset.caption || '';
-      lightbox.hidden = false;
-    });
-  });
+  const zoomButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.gallery-btn, .zoom-trigger'));
+  let lbIndex = 0;
 
-  function closeLightbox() {
-    lightbox.hidden = true;
+  function showLightbox(idx: number) {
+    lbIndex = (idx + zoomButtons.length) % zoomButtons.length;
+    const btn = zoomButtons[lbIndex];
+    lbImg.src = btn.dataset.src || '';
+    lbImg.alt = btn.dataset.caption || '';
+    lbCap.textContent = btn.dataset.caption || '';
+    lbCount.textContent = `${lbIndex + 1} / ${zoomButtons.length}`;
+    lb.hidden = false;
   }
 
-  lbClose.addEventListener('click', closeLightbox);
-  lightbox.addEventListener('click', (e) => {
-    if (e.target === lightbox) closeLightbox();
+  zoomButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => showLightbox(idx));
   });
+
+  lbPrev.addEventListener('click', () => showLightbox(lbIndex - 1));
+  lbNext.addEventListener('click', () => showLightbox(lbIndex + 1));
+  lbClose.addEventListener('click', () => { lb.hidden = true; });
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.hidden = true; });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
+    if (lb.hidden) return;
+    if (e.key === 'Escape') lb.hidden = true;
+    else if (e.key === 'ArrowRight') showLightbox(lbIndex + 1);
+    else if (e.key === 'ArrowLeft') showLightbox(lbIndex - 1);
   });
 </script>
 
 <style>
-  .aigp-hero {
-    margin-bottom: 1.75rem;
+  .back-link {
+    display: inline-block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 1.5rem;
   }
 
-  .hero-badges {
+  .article-head { margin-bottom: 1.75rem; }
+  .article-head h1 { margin-top: 0.7rem; }
+
+  .inline-toc {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .hero-lead {
-    max-width: 820px;
-    color: var(--text);
-    font-size: 0.92rem;
-    line-height: 1.75;
-    margin-bottom: 1.25rem;
-  }
-
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
-
-  /* Competition Journey */
-  .journey-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-    gap: 1.1rem;
-    margin-bottom: 1.1rem;
-  }
-
-  .journey-step {
-    margin-bottom: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-  }
-
-  .featured-step {
-    border-color: rgba(var(--amber-rgb), 0.45);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(var(--amber-rgb), 0.08);
-  }
-
-  .step-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.2rem;
-  }
-
-  .step-rank {
+    gap: 0.5rem 1rem;
+    margin-top: 1.35rem;
     font-size: 0.78rem;
-    font-weight: 700;
+    color: var(--text-muted);
   }
 
-  .journey-step p,
-  .philosophy-panel p {
-    font-size: 0.84rem;
-  }
+  .hero-photo { margin-bottom: 2rem; }
 
-  /* Sulimo Brand Banner */
-  .sulimo-section {
-    scroll-margin-top: calc(var(--nav-height) + 1.5rem);
-  }
-
-  .sulimo-banner {
-    border-color: var(--panel-border-strong);
-    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.08), var(--panel-bg) 55%);
-  }
-
-  .sulimo-brand-row {
-    display: flex;
-    gap: 1.5rem;
-    align-items: flex-start;
-  }
-
-  .sulimo-logo {
-    width: 84px;
-    height: 84px;
-    flex-shrink: 0;
-    padding: 0.5rem;
-    border: 1px solid var(--panel-border);
-    border-radius: 8px;
-    background: rgba(8, 11, 9, 0.7);
-  }
-
-  .sulimo-brand-text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .sulimo-title-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .sulimo-heading {
-    margin-bottom: 0;
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .sulimo-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 1rem;
-  }
-
-  /* Sim-to-real Media */
-  .showcase-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-
-  .showcase-header h3 {
-    margin-bottom: 0;
-  }
-
-  .gif-frame {
-    width: 100%;
-    border-radius: 5px;
-    overflow: hidden;
-    border: 1px solid var(--panel-border);
-    background: #000;
-  }
-
-  .gif-frame img {
+  .hero-photo img {
     width: 100%;
     height: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
     display: block;
   }
 
-  .media-caption {
-    margin-top: 0.75rem;
-    font-size: 0.78rem;
-    line-height: 1.6;
+  .hero-photo figcaption {
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
   }
 
-  /* Interactive Flight Graph Explorer */
-  .arch-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .arch-top h3 {
-    margin-bottom: 0;
-  }
-
-  .arch-hint {
-    font-size: 0.75rem;
-    font-style: italic;
-  }
-
-  .pipeline-strip {
+  /* Stats Strip */
+  .stats-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-    gap: 0.55rem;
-    margin-bottom: 1rem;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 0;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
   }
 
-  .pipe-node {
+  .stat-item { display: flex; flex-direction: column; gap: 0.15rem; }
+
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .stat-lbl { font-size: 0.8rem; color: var(--text-dim); }
+
+  /* Timeline */
+  .timeline {
+    list-style: none;
+    border-left: 2px solid var(--border);
+    padding-left: 1.4rem;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-    padding: 0.7rem 0.75rem;
-    background: rgba(var(--primary-rgb), 0.04);
-    border: 1px solid var(--panel-border);
-    border-radius: 5px;
-    font-family: var(--font-mono);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.15s;
+    gap: 1.65rem;
   }
 
-  .pipe-node:hover {
-    border-color: var(--panel-border-strong);
-    background: rgba(var(--primary-rgb), 0.09);
-    transform: translateY(-1px);
+  .timeline li { position: relative; }
+
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    left: -1.78rem;
+    top: 0.35rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid var(--bg);
   }
 
-  .pipe-node.active {
-    border-color: var(--amber);
-    background: rgba(var(--amber-rgb), 0.1);
-    box-shadow: 0 0 16px rgba(var(--amber-rgb), 0.16);
-  }
-
-  .pipe-idx {
-    font-size: 0.68rem;
-    color: var(--amber);
+  .tl-meta {
+    font-size: 0.76rem;
+    color: var(--accent);
     font-weight: 700;
+    margin-bottom: 0.25rem;
   }
 
-  .pipe-short {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--primary);
-  }
-
-  .pipe-node.active .pipe-short {
-    color: #fff;
-  }
-
-  .pipe-rate {
-    font-size: 0.68rem;
-    color: var(--text-dim);
-  }
-
-  .node-inspector {
-    border: 1px solid var(--panel-border);
-    border-radius: 5px;
-    padding: 1rem 1.15rem;
-    background: rgba(0, 0, 0, 0.28);
-  }
-
-  .inspector-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 0.55rem;
-  }
-
-  .inspector-name {
-    font-size: 0.88rem;
-    font-weight: 700;
-  }
-
-  .inspector-summary {
-    font-size: 0.86rem;
-    color: #fff;
-    margin-bottom: 0.65rem;
-  }
-
-  .inspector-list {
-    padding-left: 1.15rem;
-    font-size: 0.81rem;
-    color: var(--text-dim);
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  /* Subsystems */
-  .subsystems-grid {
+  /* My Role + Jersey Portrait */
+  .role-card {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 1.1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .subsystem-card {
-    margin-bottom: 0;
-  }
-
-  .subsystem-card p {
-    font-size: 0.83rem;
-  }
-
-  /* Gallery */
-  .sub-heading {
-    font-size: 0.95rem;
-    color: var(--primary);
-    margin-bottom: 0.85rem;
-  }
-
-  .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    gap: 1.1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .gallery-card {
-    margin-bottom: 0;
-    padding: 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .gallery-zoom {
-    padding: 0;
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
+    grid-template-columns: 240px 1fr;
     overflow: hidden;
-    background: #000;
-    cursor: zoom-in;
-    aspect-ratio: 16 / 10;
-    display: block;
-    width: 100%;
+    align-items: stretch;
   }
 
-  .gallery-zoom img {
+  .role-photo {
+    background: #111419;
+  }
+
+  .role-photo img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: top center;
     display: block;
-    transition: transform 0.25s ease;
   }
 
-  .gallery-zoom:hover img {
-    transform: scale(1.03);
+  .role-body {
+    padding: 1.5rem 1.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    align-items: flex-start;
   }
 
-  .gallery-card figcaption {
-    font-size: 0.76rem;
-    line-height: 1.5;
+  .role-body h2 { margin-bottom: 0; font-size: 1.32rem; }
+  .role-body p { font-size: 0.91rem; margin-bottom: 0.2rem; }
+
+  .role-bullets {
+    padding-left: 1.15rem;
+    font-size: 0.89rem;
+    color: var(--text-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
   }
 
-  /* Fleet */
-  .fleet-header {
+  /* Sulimo Section */
+  .sulimo-head {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+  }
+
+  .sulimo-logo {
+    width: 64px;
+    height: 64px;
+    padding: 0.45rem;
+    border-radius: var(--radius-sm);
+    background: #101620;
+    flex-shrink: 0;
+  }
+
+  .sulimo-head h2 { margin-bottom: 0.45rem; }
+
+  .sulimo-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 2rem;
+  }
+
+  .media-figure { margin-bottom: 2.25rem; }
+
+  .media-figure img {
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    display: block;
+    background: #000;
+  }
+
+  .media-figure figcaption {
+    margin-top: 0.65rem;
+    font-size: 0.86rem;
+    line-height: 1.6;
+  }
+
+  /* Interactive Flight Graph */
+  .arch-box {
+    padding: 1.35rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .arch-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -919,181 +746,197 @@ python3 tools/scenario.py sim/scenarios/course_gazebo_v3_cpu.yaml</code></pre>
     margin-bottom: 1rem;
   }
 
-  .fleet-header h3 {
-    margin-bottom: 0;
-  }
+  .arch-head h3 { margin-bottom: 0; }
+  .arch-head .mono { font-size: 0.74rem; }
 
-  .fleet-hint {
-    font-size: 0.75rem;
-  }
-
-  .fleet-grid {
+  .node-tabs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 0.85rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 1.1rem;
   }
 
-  .fleet-card {
-    border: 1px solid var(--panel-border);
-    border-radius: 5px;
-    padding: 0.9rem;
-    background: rgba(0, 0, 0, 0.24);
+  .node-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .node-tab:hover { border-color: var(--border-strong); }
+
+  .node-tab.active {
+    border-color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.1);
+  }
+
+  .nt-name { font-weight: 600; font-size: 0.84rem; color: var(--text-strong); }
+  .node-tab.active .nt-name { color: var(--primary); }
+  .nt-rate { font-size: 0.68rem; color: var(--text-dim); }
+
+  .node-detail {
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .nd-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .nd-summary { font-weight: 500; color: var(--text-strong); margin-bottom: 0.55rem; }
+
+  .node-detail ul {
+    padding-left: 1.2rem;
+    font-size: 0.89rem;
+    color: var(--text-dim);
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
   }
 
-  .fleet-card.finals {
-    border-color: rgba(var(--amber-rgb), 0.5);
-    background: rgba(var(--amber-rgb), 0.05);
-  }
+  /* Gallery */
+  .gallery-block { margin-bottom: 2.25rem; }
+  .gallery-block h3 { margin-bottom: 0.25rem; }
+  .gallery-sub { font-size: 0.86rem; margin-bottom: 1rem; }
 
-  .fleet-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .fleet-name {
-    font-size: 0.88rem;
-    font-weight: 700;
-  }
-
-  .fleet-role {
-    font-size: 0.76rem;
-    font-weight: 700;
-  }
-
-  .fleet-highlight {
-    font-size: 0.8rem;
-    color: var(--text);
-    margin-bottom: 0.1rem;
-  }
-
-  .fleet-specs {
-    font-size: 0.74rem;
-    line-height: 1.55;
-  }
-
-  /* Quickstart & Cite */
-  .bottom-two-col {
+  .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-    gap: 1.1rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
   }
 
-  .quickstart-panel,
-  .cite-panel {
-    margin-bottom: 0;
-  }
-
-  .cite-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .cite-header h3 {
-    margin-bottom: 0;
-  }
-
-  .code-block {
-    background: rgba(0, 0, 0, 0.42);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    padding: 0.85rem;
-    overflow-x: auto;
-    font-size: 0.74rem;
-    line-height: 1.6;
-    margin-top: 0.65rem;
-  }
-
-  .code-block code {
-    background: none;
-    border: none;
+  .gallery-btn {
     padding: 0;
-    color: var(--text);
-  }
-
-  /* Team & Press */
-  .team-layout {
-    display: grid;
-    grid-template-columns: minmax(220px, 320px) 1fr;
-    gap: 1.75rem;
-    align-items: start;
-  }
-
-  .team-photo-wrap {
-    border: 1px solid var(--panel-border-strong);
-    border-radius: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
     overflow: hidden;
-    background: #000;
-  }
-
-  .team-photo-wrap img {
     width: 100%;
-    height: auto;
+    aspect-ratio: 16 / 10;
+    background: #0d1218;
+    cursor: zoom-in;
     display: block;
   }
 
-  .roster-list {
-    list-style: none;
-    margin: 1rem 0 1.25rem;
-    border-top: 1px solid rgba(var(--primary-rgb), 0.12);
+  .gallery-btn img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
+  .gallery-btn:hover img { transform: scale(1.025); }
+  .gallery-item figcaption { margin-top: 0.45rem; font-size: 0.82rem; line-height: 1.48; }
+
+  /* Fleet Table */
+  .fleet-block { margin-bottom: 2rem; }
+  .fleet-block h3 { margin-bottom: 0.75rem; }
+  .table-wrap { overflow-x: auto; }
+
+  .fleet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
   }
 
-  .roster-list li {
+  .fleet-table th,
+  .fleet-table td {
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .fleet-table th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .fleet-table tr.finals { background: rgba(var(--accent-rgb), 0.06); }
+
+  /* Extras */
+  .extras-stack { display: flex; flex-direction: column; gap: 0.65rem; }
+  .extra-details { border-top: 1px solid var(--border); padding-top: 0.75rem; }
+
+  .extra-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-strong);
+    user-select: none;
+  }
+
+  .extra-details summary:hover { color: var(--primary); }
+  .bib-wrap { position: relative; }
+  .bib-btn { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+  .code-block {
+    margin-top: 0.65rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .code-block code { background: none; border: none; padding: 0; }
+
+  /* Team */
+  .team-banner { margin-bottom: 1.25rem; }
+
+  .team-banner img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    display: block;
+  }
+
+  .roster {
+    list-style: none;
+    margin-bottom: 1.35rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .roster li {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.35rem 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
-    font-size: 0.84rem;
+    gap: 0.25rem 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.91rem;
   }
 
-  .roster-name {
-    font-weight: 700;
-  }
-
-  .roster-role {
-    font-size: 0.78rem;
-  }
-
-  .press-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    margin-bottom: 0.6rem;
-  }
-
-  .press-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
+  .roster a { font-weight: 600; }
+  .press-links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
   /* Lightbox */
   .lightbox {
     position: fixed;
     inset: 0;
     z-index: 400;
-    background: rgba(0, 0, 0, 0.86);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
   }
 
-  .lightbox[hidden] {
-    display: none;
-  }
+  .lightbox[hidden] { display: none; }
 
   .lightbox-inner {
-    max-width: 980px;
+    max-width: 1020px;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -1101,43 +944,75 @@ python3 tools/scenario.py sim/scenarios/course_gazebo_v3_cpu.yaml</code></pre>
     gap: 0.75rem;
   }
 
-  .lightbox-close {
-    align-self: flex-end;
-    background: rgba(8, 11, 9, 0.9);
-    border: 1px solid var(--panel-border-strong);
-    color: var(--primary);
-    font-family: var(--font-mono);
+  .zoom-trigger {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  .video-showcase {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .media-figure video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: #0b1117;
+    display: block;
+  }
+
+  .lightbox-bar {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .lightbox-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .lightbox-count {
     font-size: 0.78rem;
-    padding: 0.35rem 0.7rem;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .lightbox-inner img {
-    max-width: 100%;
-    max-height: 76vh;
-    border: 1px solid var(--panel-border-strong);
-    border-radius: 6px;
-    background: #000;
-  }
-
-  .lightbox-inner p {
-    font-size: 0.82rem;
+    color: #cbd5e1;
+    min-width: 44px;
     text-align: center;
   }
 
-  @media (max-width: 780px) {
-    .sulimo-brand-row {
-      flex-direction: column;
-    }
+  .lightbox-bar .btn-subtle {
+    color: #e2e8f0;
+    border-color: rgba(226, 232, 240, 0.3);
+    background: rgba(15, 23, 42, 0.6);
+  }
 
-    .team-layout {
-      grid-template-columns: 1fr;
-    }
+  .lightbox-bar .btn-subtle:hover {
+    color: #ffffff;
+    border-color: rgba(226, 232, 240, 0.7);
+    background: rgba(30, 41, 59, 0.85);
+  }
 
-    .team-photo-wrap {
-      max-width: 340px;
-      margin: 0 auto;
-    }
+  .lightbox-close { align-self: auto; }
+  .lightbox-inner img { max-width: 100%; max-height: 78vh; border-radius: var(--radius-sm); background: #000; }
+  .lightbox-inner p { color: #e2e8f0; font-size: 0.88rem; text-align: center; }
+
+  @media (max-width: 760px) {
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .node-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .role-card { grid-template-columns: 1fr; }
+    .role-photo { max-height: 360px; }
+    .gallery-grid { grid-template-columns: 1fr; }
+    .sulimo-head { flex-direction: column; }
   }
 </style>

@@ -1,541 +1,790 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const skillGroups = [
+type TrackId = 'research' | 'industry' | 'competitions' | 'leadership' | 'education';
+
+interface TimelineEntry {
+  year: number;
+  date: string;
+  track: TrackId;
+  title: string;
+  org: string;
+  summary: string;
+  link?: { label: string; href: string };
+}
+
+const tracks: { id: 'all' | TrackId; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'research', label: 'Research' },
+  { id: 'industry', label: 'Industry' },
+  { id: 'competitions', label: 'Competitions' },
+  { id: 'leadership', label: 'Leadership' },
+  { id: 'education', label: 'Education' },
+];
+
+const trackLabels: Record<TrackId, string> = {
+  research: 'Research',
+  industry: 'Industry',
+  competitions: 'Competitions',
+  leadership: 'Leadership',
+  education: 'Education',
+};
+
+const entries: TimelineEntry[] = [
   {
-    dir: 'programming_languages/',
-    open: true,
-    items: [
-      { name: 'Python', ctx: 'multi-agent sim, ML/PyTorch, trajectory & SLAM tooling' },
-      { name: 'C++17', ctx: 'real-time ROS 2 flight nodes, ESKF, SE(3) control, embedded' },
-      { name: 'MATLAB', ctx: 'control systems, orbital mechanics, dynamics modeling' },
-      { name: 'Java / C#', ctx: 'academic coursework, Unity game development' },
-    ],
+    year: 2027,
+    date: 'Expected May 2027',
+    track: 'education',
+    title: 'M.S. in Aerospace Engineering (Expected)',
+    org: 'Georgia Institute of Technology · Atlanta, GA',
+    summary:
+      'Completing Master of Science in Aerospace Engineering from the Daniel Guggenheim School of Aerospace Engineering en route to the Robotics PhD (4.0/4.0 GPA).',
   },
   {
-    dir: 'robotics_and_autonomy/',
-    open: true,
-    items: [
-      { name: 'ROS 2 Humble', ctx: 'deterministic C++ flight graphs, Fast DDS, sensor drivers' },
-      { name: 'Gazebo Harmonic & SITL', ctx: 'lockstep Betaflight SITL, sim-to-real validation' },
-      { name: 'TensorRT & OpenCV', ctx: 'FP16/INT8 onboard Jetson perception at 30+ fps' },
-      { name: 'State Estimation & SLAM', ctx: '15-state ESKF, OOSM rewind, monocular Gate SLAM' },
-      { name: 'Geometric & Safety Control', ctx: 'HOCBFs, SE(3)/SO(3) tracking, min-snap trajectories' },
-    ],
+    year: 2026,
+    date: 'Dec 2026',
+    track: 'competitions',
+    title: 'AI Grand Prix Finals — 5th Overall & Sulimo v1.0.0',
+    org: 'Team AI of Sauron · Arsenal-1, Ohio',
+    summary:
+      'Placed 5th out of 3,000+ global teams (23.92 s official two-lap time, 20/20 gates) flying purely on onboard monocular vision and IMU. Led SE(3) geometric control, minimum-snap trajectory generation, and 1 ms Gazebo-Betaflight lockstep SITL, then open-sourced the full stack as Sulimo.',
+    link: { label: 'See full case study →', href: '/ai-grand-prix' },
   },
   {
-    dir: 'frameworks_and_tools/',
-    open: false,
-    items: [
-      { name: 'NVIDIA Jetson Orin NX', ctx: 'JetPack, Argus/GStreamer, onboard 25W edge deployment' },
-      { name: 'PyTorch', ctx: 'neural network modeling, thermal deflection & vision' },
-      { name: 'Simulink', ctx: 'controls, dynamics modeling' },
-      { name: 'LaTeX', ctx: 'journal papers, DoD SBIR/STTR proposals' },
-      { name: 'Git & Linux', ctx: 'Ubuntu, CI workflows, CLI, system administration' },
-      { name: 'LabVIEW & Arduino', ctx: 'DAQ, test automation, sensor integration' },
-      { name: 'KiCad', ctx: 'schematic capture, PCB layout' },
-    ],
+    year: 2026,
+    date: 'Sep 2026',
+    track: 'competitions',
+    title: 'AI Grand Prix Physical Qualifiers — 4th Place',
+    org: 'Team AI of Sauron · Costa Mesa, CA',
+    summary:
+      'Transitioned our autonomy stack onto physical Neros 6S racing quadcopters with 25 W Jetson Orin compute — going from first hardware touch to clearing all 16 gates autonomously in 8 days to qualify for Finals.',
+    link: { label: 'Read campaign timeline →', href: '/ai-grand-prix#campaign' },
   },
   {
-    dir: 'uas_and_fpv/',
-    open: false,
-    items: [
-      { name: 'Autonomous Drone Racing', ctx: '2026 AI Grand Prix (5th overall), Sulimo stack' },
-      { name: 'Flight Controllers', ctx: 'Betaflight 4.4.3 (MSP/RATE), PX4, ArduPilot, Pixhawk' },
-      { name: 'Multirotors & Fixed-Wing', ctx: 'airframe build, PID/rate tuning, competitive FPV racing' },
-      { name: 'Ground Stations & Electronics', ctx: 'QGroundControl, Mission Planner, ESC/stack soldering' },
-    ],
+    year: 2026,
+    date: 'Apr 2026',
+    track: 'education',
+    title: 'PhD Thesis Proposal Passed & Candidacy',
+    org: 'Georgia Institute of Technology · Robotics PhD',
+    summary:
+      'Successfully defended PhD thesis proposal on safety-critical distributed multi-agent control with Control Barrier Functions and entered PhD candidacy.',
   },
   {
-    dir: 'cad_and_simulation/',
-    open: false,
-    items: [
-      { name: 'SolidWorks & NX', ctx: 'mechanism design, structural assemblies, FEA' },
-      { name: 'COMSOL', ctx: 'multiphysics & thermal/structural simulation' },
-      { name: 'Fusion 360 & STK', ctx: 'rapid prototyping, orbital mission analysis' },
-    ],
+    year: 2026,
+    date: 'Jan 2026',
+    track: 'research',
+    title: 'CBF Safety Allocation Preprint & Hypersonics Papers',
+    org: 'AREAL, Georgia Tech',
+    summary:
+      'Released first-author preprint "Allocating Corrective Control to Mitigate Multi-agent Safety Violations Under Private Preferences" (arXiv:2601.12616, in preparation for IEEE TCNS), presented at JANNAF 2026, and had two peer-reviewed papers accepted to US Journal of Hypersonics (CUI).',
+    link: { label: 'View publications →', href: '/research#publications' },
   },
   {
-    dir: 'electronics_and_rf/',
-    open: false,
-    items: [
-      { name: 'Circuit & PCB Design', ctx: 'schematic capture, routing, embedded I2C/UART' },
-      { name: 'RF & Antennas', ctx: 'deployable antenna mechanisms, signal propagation' },
-    ],
+    year: 2025,
+    date: 'Mar 2025',
+    track: 'education',
+    title: 'Robotics PhD Qualifying Exam Passed',
+    org: 'Georgia Institute of Technology · Atlanta, GA',
+    summary:
+      'Passed the Georgia Tech Robotics PhD qualifying examination across controls, estimation, and autonomous systems.',
   },
   {
-    dir: 'manufacturing_and_testing/',
-    open: false,
-    items: [
-      { name: 'Machining & Fabrication', ctx: '3-axis CNC mill, lathe, waterjet, laser cutter, MIG/TIG' },
-      { name: 'Additive Manufacturing', ctx: 'FDM, SLS, SLA/Resin, DMLS, Wire Arc AM (WAAM)' },
-      { name: 'Metrology & GD&T', ctx: 'ASME Y14.5 drawings, CMM, calipers, micrometers' },
-      { name: 'MIL-Spec & Lab Testing', ctx: 'DOE, strain gauges, thermocouples, shock & vibration' },
-    ],
+    year: 2024,
+    date: '2024 – Present',
+    track: 'leadership',
+    title: 'Co-Founder & Graduate Advisor (DRXC) · GT6000 Group Leader',
+    org: 'Georgia Institute of Technology',
+    summary:
+      'Co-founded DRXC and mentored 20–30 undergraduates designing and flying an autonomous VTOL aircraft; led a GT6000 peer orientation cohort for incoming Georgia Tech graduate students.',
   },
   {
-    dir: 'domains/',
-    open: false,
-    items: [
-      { name: 'Multi-Agent Control', ctx: 'safety-critical coordination & resource allocation' },
-      { name: 'Orbital Mechanics & Space', ctx: 'deployable trusses, lunar ISRU, reentry trajectories' },
-      { name: 'Aerodynamics & Propulsion', ctx: 'fluid mechanics, quadcopter propulsion SysID' },
-      { name: 'Mechanical Design', ctx: 'submersible UUV robotics, shock/vibration damping' },
-    ],
+    year: 2024,
+    date: 'Jan 2024',
+    track: 'research',
+    title: '100-m Lunar Regolith Truss Structures (AIAA SciTech)',
+    org: 'AIAA SciTech 2024 Forum · with Physical Sciences, Inc.',
+    summary:
+      'Co-authored AIAA 2024-0824 investigating in-space fabrication and structural mechanics of 100-meter-scale tetrahedral space trusses built from LHT-1 lunar regolith simulant feedstock.',
+    link: { label: 'View paper →', href: '/research#publications' },
+  },
+  {
+    year: 2023,
+    date: 'Aug 2023 – Present',
+    track: 'research',
+    title: 'Graduate Research Assistant',
+    org: 'Aerial Robotics and Experimental Autonomy Lab (AREAL), Georgia Tech',
+    summary:
+      'Advised by Prof. Jonathan Rogers. Developing multi-agent CBF-QP safety allocation, EKF/IMM state estimation, custom 6-DOF Python/C++ simulations (~100 agents), autonomous PX4 multirotor missions (Vicon & RTK GPS), TurtleBot ROS 2 SLAM, UCAH hypersonics research, and undergraduate mentorship.',
+    link: { label: 'Try live CBF sandbox →', href: '/simulation' },
+  },
+  {
+    year: 2022,
+    date: '2022 – 2023',
+    track: 'industry',
+    title: '1,000 m Submersible UUV Deployable Antenna System',
+    org: 'Physical Sciences, Inc. (PSI) · Andover, MA',
+    summary:
+      'Engineered a deep-ocean 4-bar deployable antenna linkage, steel-bellows pressure housing, and embedded C motor-homing electronics for naval unmanned underwater vehicle (UUV) operations.',
+  },
+  {
+    year: 2021,
+    date: '2021 – 2022',
+    track: 'industry',
+    title: 'Counter-UAS Hexacopter Payload & Ballistic Shock Hardware',
+    org: 'Physical Sciences, Inc. (PSI) · Andover, MA',
+    summary:
+      'Designed, built, and field-tested a 2 m hexacopter counter-UAS microwave payload, an M1 Abrams 2,000 g ballistic shock absorber, and a pneumatic naval cable cutter under MIL-spec shock, vibration, and lifecycle testing.',
+  },
+  {
+    year: 2020,
+    date: 'Aug 2020 – Aug 2023',
+    track: 'industry',
+    title: 'Senior Engineer — Deployable Technologies',
+    org: 'Physical Sciences, Inc. (PSI) · Andover, MA',
+    summary:
+      'Led mechanical, aerospace, and embedded engineering across ~12 DoD SBIR/STTR Phase I–III programs for the Navy, Army, Marine Corps, Air Force, and DARPA — including a PyTorch neural network for space-antenna thermal-deflection prediction and lunar regolith truss development.',
+  },
+  {
+    year: 2020,
+    date: 'May 2020',
+    track: 'education',
+    title: 'B.S. in Aeronautical Engineering (Cum Laude)',
+    org: 'Rensselaer Polytechnic Institute · Troy, NY',
+    summary:
+      'Graduated Cum Laude (3.67/4.0 GPA, Dean\'s Honor List). Served as Astrodynamics Lead on an 11-person NASA Discovery-class Mars lander mission capstone (AMERICA) using MATLAB and NASA SPICE.',
+    link: { label: 'See AMERICA capstone →', href: '/projects' },
+  },
+  {
+    year: 2020,
+    date: '2020',
+    track: 'research',
+    title: 'Robotic Wire Arc Additive Manufacturing (ASME JMNM)',
+    org: 'Manufacturing Innovation Center, RPI',
+    summary:
+      'Published research in Journal of Micro and Nano-Manufacturing (8(4)) characterizing how grain variations in robotically deposited Aluminum 4043 WAAM parts affect downstream micromilling.',
+    link: { label: 'View publication →', href: '/research#publications' },
+  },
+  {
+    year: 2018,
+    date: '2018 – 2020',
+    track: 'leadership',
+    title: 'Team Captain (RPI Rock Raiders) & Co-Founder (RPI Drone Club)',
+    org: 'Rensselaer Polytechnic Institute · Troy, NY',
+    summary:
+      'Led 20 undergraduates designing an autonomous Mars rover for IGVC / URC, and co-founded the RPI Drone Club with two Collegiate Drone Racing Championship (CDRA) national qualifications (2018 & 2019).',
+  },
+  {
+    year: 2017,
+    date: '2017 – 2020',
+    track: 'research',
+    title: 'Undergraduate Research Assistant',
+    org: 'Manufacturing Innovation Center, RPI · Troy, NY',
+    summary:
+      'Led industrial-robot WAAM additive manufacturing experiments alongside wind turbine blade assembly, robotic welding, textile automation, and autonomous Lake George water-monitoring boats.',
+  },
+];
+
+// Group entries by year (descending) while preserving order
+const yearMap = new Map<number, TimelineEntry[]>();
+for (const e of entries) {
+  if (!yearMap.has(e.year)) yearMap.set(e.year, []);
+  yearMap.get(e.year)!.push(e);
+}
+const yearGroups = Array.from(yearMap.entries()).sort((a, b) => b[0] - a[0]);
+
+const trackCounts: Record<string, number> = { all: entries.length };
+for (const e of entries) trackCounts[e.track] = (trackCounts[e.track] || 0) + 1;
+
+const skillRows = [
+  {
+    group: 'Controls & Estimation',
+    list: 'Control Barrier Functions (CBFs), safety-critical nonlinear & multi-agent control, MPC, PID, Lyapunov control, feedback linearization, Kalman / EKF / ESKF / IMM filters, sensor fusion (IMU, GPS/GNSS, RTK, magnetometer), SLAM, PnP vision localization, geometric SE(3)/SO(3) tracking',
+  },
+  {
+    group: 'Simulation & Autonomy',
+    list: 'Custom 6-DOF Python/C++ flight sims (RK4, ~100 agents), SITL & HITL testing, ROS 2 Humble/Jazzy, Gazebo Harmonic, MuJoCo, Unity (C# 3D physics), PX4, ArduPilot, Betaflight, Vicon motion capture, NVIDIA Jetson Orin NX',
+  },
+  {
+    group: 'Programming & ML',
+    list: 'Python, C++17, C (embedded), C#, MATLAB / Simulink, Java, PyTorch, JAX, TensorRT (FP16 / INT8), OpenCV, Git, Linux, LaTeX',
+  },
+  {
+    group: 'Aerospace, Hardware & Test',
+    list: 'SolidWorks, Siemens NX, Fusion 360, COMSOL, FEA/CFD, GD&T, orbital mechanics, NASA SPICE (cspice), STK, custom PCB & actuation electronics, manual machining (mill/lathe/waterjet/welding), metal/resin 3D printing, MIL-spec shock/vibration/lifecycle testing, SBIR/STTR Phase I–III',
   },
 ];
 ---
 
-<BaseLayout title="About | Johnathan (Jack) Corbin">
-  <div class="page-container">
-    <h1>// about</h1>
-
-    <section class="section">
-      <div class="panel id-badge">
-        <div class="id-badge-header">[ ID BADGE ]</div>
-        <div class="id-badge-body">
-          <div class="id-badge-photo">
-            <img src="/JCorbin_square.png" alt="Johnathan (Jack) Corbin" />
-          </div>
-          <div class="id-badge-info">
-            <div class="id-row"><span class="id-key">name</span><span class="id-sep">:</span><span>Johnathan (Jack) Corbin</span></div>
-            <div class="id-row"><span class="id-key">role</span><span class="id-sep">:</span><span>Robotics PhD Student</span></div>
-            <div class="id-row"><span class="id-key">dept</span><span class="id-sep">:</span><span>Daniel Guggenheim School of Aerospace Engineering</span></div>
-            <div class="id-row"><span class="id-key">inst</span><span class="id-sep">:</span><span>Georgia Institute of Technology</span></div>
-            <div class="id-row"><span class="id-key">team</span><span class="id-sep">:</span><span><a href="/ai-grand-prix">AI of Sauron (AI Grand Prix — 5th Overall)</a></span></div>
-            <div class="id-row"><span class="id-key">status</span><span class="id-sep">:</span><span class="text-amber">ACTIVE</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>$ cat bio.txt</h2>
-      <div class="panel">
-        <p>
-          I'm a Robotics PhD student at the Georgia Institute of Technology in the Daniel
-          Guggenheim School of Aerospace Engineering, where my research focuses on
-          <strong>multi-agent safety-critical control</strong>, <strong>Control Barrier Functions</strong>,
-          and <strong>high-speed autonomous aerial robotics</strong>.
-        </p>
-        <p>
-          Most recently, I competed with Georgia Tech team <strong>AI of Sauron</strong> in the
-          inaugural <strong>2026 AI Grand Prix</strong> — placing <strong>5th overall</strong> worldwide
-          out of 3,000+ teams and open-sourcing our ROS 2 C++ autonomous drone racing stack,
-          <a href="/ai-grand-prix#sulimo">Sulimo</a>.
-        </p>
-        <p>
-          Before Georgia Tech, I spent three years as a Senior Engineer at Physical Sciences,
-          Inc. (PSI), building deployable space structures, submersible UUV robotic antennas, and
-          shock/vibration damping systems for DoD and space applications. I hold an MS in Aerospace
-          Engineering from Georgia Tech and a BS in Aeronautical Engineering (Cum Laude) from
-          Rensselaer Polytechnic Institute.
-        </p>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>$ cat education.log</h2>
-      <div class="panel">
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">PhD Robotics</span>
-            <span class="text-dim">2023 – Present</span>
-          </div>
-          <div class="timeline-org">Georgia Institute of Technology · Aerospace Engineering</div>
-          <p class="timeline-desc">Qualifying exam passed March 2025. Multi-agent safety-critical control and autonomous aerial systems.</p>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">MS Aerospace Engineering</span>
-            <span class="text-dim">August 2026</span>
-          </div>
-          <div class="timeline-org">Georgia Institute of Technology</div>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">BS Aeronautical Engineering</span>
-            <span class="text-dim">2016 – 2020</span>
-          </div>
-          <div class="timeline-org">Rensselaer Polytechnic Institute · Cum Laude (3.67/4.0 GPA)</div>
-          <p class="timeline-desc">Dean's Honor List. Research in wire arc additive manufacturing and Mars lander mission design.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>$ cat experience.log</h2>
-      <div class="panel">
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">Senior Engineer</span>
-            <span class="text-dim">2020 – 2023</span>
-          </div>
-          <div class="timeline-org">Physical Sciences, Inc. (PSI) · Andover, MA</div>
-          <p class="timeline-desc">
-            Deployable Technologies R&amp;D: antennas, large-scale space structures, submersible UUV robotic systems (1000 m depth),
-            ballistic shock absorbers, and PyTorch thermal-deflection neural networks. Authored DoD SBIR/STTR proposals and technical reports.
+<BaseLayout title="About & Career Timeline — Johnathan (Jack) Corbin" ogImage="/sulimo/jack-aigp-jersey.jpg">
+  <div class="container">
+    <!-- Bio Header with Official AI Grand Prix Jersey Portrait -->
+    <section class="section bio-section">
+      <div class="bio-grid">
+        <figure class="bio-photo-wrap">
+          <img
+            src="/sulimo/jack-aigp-jersey.jpg"
+            alt="Johnathan (Jack) Corbin in Team AI of Sauron AI Grand Prix jersey at Arsenal-1, Ohio"
+            class="bio-photo"
+          />
+          <figcaption class="text-muted mono">Arsenal-1 · Ohio (Dec 2026)</figcaption>
+        </figure>
+        <div>
+          <h1>About</h1>
+          <p class="lead-bio">
+            I'm <strong>Johnathan (Jack) Corbin</strong>, a Robotics <strong>PhD Candidate</strong> in
+            Georgia Tech's <strong>Aerial Robotics and Experimental Autonomy Lab (AREAL)</strong> under
+            Prof. Jonathan Rogers, working across guidance, navigation, and control (GNC), state estimation,
+            and autonomous systems.
           </p>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">Undergraduate Research Assistant</span>
-            <span class="text-dim">2017 – 2020</span>
-          </div>
-          <div class="timeline-org">Manufacturing Innovation Center (MIC), RPI · Troy, NY</div>
-          <p class="timeline-desc">
-            Autonomous industrial systems: led wire arc additive manufacturing (WAAM) research using industrial robot arms
-            (published in JMNM), plus wind turbine assembly, robotic welding, and autonomous environmental monitoring boats.
+          <p class="text-dim">
+            Before the PhD, I spent three years as a Senior Engineer at Physical Sciences, Inc. (PSI)
+            designing, building, and testing hardware across ~12 DoD programs. In December 2026, I placed
+            <strong>5th overall</strong> out of 3,000+ teams at the inaugural <strong>AI Grand Prix</strong>
+            with Team <strong>AI of Sauron</strong> and open-sourced <a href="/ai-grand-prix#sulimo">Sulimo</a>.
+            I've flown FPV for nearly a decade with several hundred hours of flight time and two Collegiate
+            Drone Racing Championship qualifications.
           </p>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <h2>$ cat competitions_and_leadership.log</h2>
-      <div class="panel">
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">Team AI of Sauron — 2026 AI Grand Prix Finalist</span>
-            <span class="text-dim">2026</span>
-          </div>
-          <div class="timeline-org">5th Place Overall (23.92 s, 20/20 gates) · <a href="/ai-grand-prix">Details &amp; Sulimo →</a></div>
-          <p class="timeline-desc">Co-developed and open-sourced the Sulimo ROS 2 C++ autonomous drone racing stack; placed 7th/3,000+ in virtual qualifiers, 4th in Costa Mesa physical qualifiers, and 5th at Arsenal-1 Finals in Ohio.</p>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">DRXC — Graduate Advisor</span>
-            <span class="text-dim">Georgia Tech</span>
-          </div>
-          <p class="timeline-desc">Co-founded the DRXC club and mentored 20–30 undergraduates through analysis, manufacturing, and flight testing of an autonomous VTOL vehicle for Vertical Flight Society competition.</p>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">RPI Rock Raiders — Team Captain</span>
-            <span class="text-dim">RPI</span>
-          </div>
-          <p class="timeline-desc">Led a 20-student team through mechanical design of an autonomous mock Mars rover for IGVC and the University Rover Challenge.</p>
-        </div>
-        <div class="timeline-entry">
-          <div class="timeline-head">
-            <span class="text-amber timeline-role">RPI Drone Club — Co-Founder &amp; Manufacturing Officer</span>
-            <span class="text-dim">2018 – 2020</span>
-          </div>
-          <p class="timeline-desc">Co-founded the club to teach drone design, fabrication, and FPV racing; qualified for CDRA national drone racing championships in 2018 and 2019.</p>
+    <!-- Interactive Filterable Career Timeline -->
+    <section id="timeline" class="section section-divider">
+      <div class="career-head">
+        <p class="career-eyebrow mono">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          CAREER · 2017 – PRESENT
+        </p>
+        <h2>Experience &amp; Timeline</h2>
+        <p class="text-dim career-sub">
+          Filter across research, defense hardware industry, autonomous racing competitions, leadership, and education.
+          Selecting a track updates the URL so you can share a focused view.
+        </p>
+
+        <div class="track-bar" role="group" aria-label="Filter career timeline by track">
+          {tracks.map((t, i) => (
+            <button
+              type="button"
+              class:list={['track-pill', `track-${t.id}`, { active: i === 0 }]}
+              data-track={t.id}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              {t.id !== 'all' && <span class="pill-dot" aria-hidden="true"></span>}
+              <span>{t.label}</span>
+              <span class="pill-count mono">{trackCounts[t.id] || 0}</span>
+            </button>
+          ))}
         </div>
       </div>
-    </section>
 
-    <section class="section">
-      <div class="skills-head">
-        <h2>$ tree skills/ --info</h2>
-        <div class="tree-controls">
-          <button type="button" class="copy-btn" id="expand-all">[expand all]</button>
-          <button type="button" class="copy-btn" id="collapse-all">[collapse all]</button>
-        </div>
-      </div>
-      <div class="panel skill-tree" id="skill-tree">
-        <p class="tree-hint">Click any directory to expand or collapse its contents.</p>
-        <div class="tree-root">skills/</div>
+      <div class="career-timeline" id="career-timeline">
+        {yearGroups.map(([year, items]) => (
+          <div class="year-group" data-year={year}>
+            <div class="year-col">
+              <span class="year-label mono">{year}</span>
+              <span class="year-tick" aria-hidden="true"></span>
+            </div>
 
-        {skillGroups.map((group, gIdx) => {
-          const isLastGroup = gIdx === skillGroups.length - 1;
-          return (
-            <details class="tree-category" open={group.open}>
-              <summary>
-                <span class="tree-branch">{isLastGroup ? '└── ' : '├── '}</span>
-                <span class="tree-dir">{group.dir}</span>
-                <span class="tree-count text-muted">({group.items.length})</span>
-              </summary>
-              <div class="tree-children">
-                {group.items.map((item, iIdx) => {
-                  const isLastItem = iIdx === group.items.length - 1;
-                  return (
-                    <div class="tree-item">
-                      <span class="tree-branch">{isLastGroup ? '    ' : '│   '}{isLastItem ? '└── ' : '├── '}</span>
-                      <span class="tree-file">{item.name}</span>
-                      <span class="tree-leader" aria-hidden="true"></span>
-                      <span class="tree-context">{item.ctx}</span>
+            <div class="year-entries">
+              {items.map(item => (
+                <article class="tl-entry" data-track={item.track}>
+                  <span class:list={['spine-node', `node-${item.track}`]} aria-hidden="true"></span>
+                  <div class="tl-entry-body">
+                    <div class="tl-meta">
+                      <span class="tl-date mono">{item.date}</span>
+                      <span class:list={['tl-badge mono', `badge-${item.track}`]}>
+                        {trackLabels[item.track]}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </details>
-          );
-        })}
+                    <h3>{item.title}</h3>
+                    <div class="tl-org">{item.org}</div>
+                    <p class="text-dim">{item.summary}</p>
+                    {item.link && (
+                      <a href={item.link.href} class="tl-link">{item.link.label}</a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p class="honors-note text-dim">
+        <strong class="mono">Honors:</strong> Dean's Honor List (RPI) · High School Valedictorian · Eagle Scout (Troop 1608)
+      </p>
+    </section>
+
+    <!-- Clean 4-Row Skills Table -->
+    <section class="section section-divider">
+      <h2>Technical Skills</h2>
+      <div class="skills-table">
+        {skillRows.map(row => (
+          <div class="skill-row">
+            <div class="skill-group">{row.group}</div>
+            <div class="skill-list text-dim">{row.list}</div>
+          </div>
+        ))}
       </div>
     </section>
 
-    <section class="section">
-      <h2>$ download</h2>
-      <div class="panel cv-panel">
-        <p class="text-dim" style="font-size: 0.85rem;">
-          View or download my full curriculum vitae / resume in PDF format.
-        </p>
-        <div class="cv-actions">
-          <a href="/JohnathanCorbin-Resume.pdf" target="_blank" rel="noopener" class="btn btn-amber">[ Open CV / Resume (PDF) ↗ ]</a>
-          <a href="/JohnathanCorbin-Resume.pdf" download class="btn">[ Download PDF ↓ ]</a>
+    <!-- Integrated Contact & CV -->
+    <section id="contact" class="section section-divider">
+      <h2>Contact &amp; CV</h2>
+      <p class="text-dim contact-intro">
+        Always happy to connect about multi-agent robotics research, autonomous drone racing / Sulimo,
+        collaborations, or engineering opportunities.
+      </p>
+
+      <div class="contact-list">
+        <div class="c-row">
+          <span class="c-key mono">Email</span>
+          <div class="c-val">
+            <a href="mailto:jackcorbin8@gmail.com">jackcorbin8@gmail.com</a>
+            <button type="button" class="copy-btn" id="copy-email" data-copy="jackcorbin8@gmail.com">copy</button>
+          </div>
+        </div>
+        <div class="c-row">
+          <span class="c-key mono">Scholar</span>
+          <div class="c-val">
+            <a href="https://scholar.google.com/citations?user=2vG1jgIAAAAJ&hl=en" target="_blank" rel="noopener">Google Scholar Profile ↗</a>
+          </div>
+        </div>
+        <div class="c-row">
+          <span class="c-key mono">GitHub</span>
+          <div class="c-val c-links">
+            <a href="https://github.com/JCorbin406" target="_blank" rel="noopener">github.com/JCorbin406 ↗</a>
+            <a href="https://github.com/AIofSauron" target="_blank" rel="noopener">github.com/AIofSauron ↗</a>
+          </div>
+        </div>
+        <div class="c-row">
+          <span class="c-key mono">LinkedIn</span>
+          <div class="c-val">
+            <a href="https://linkedin.com/in/johnathan-corbin-058077147/" target="_blank" rel="noopener">linkedin.com/in/johnathan-corbin-058077147 ↗</a>
+          </div>
+        </div>
+        <div class="c-row">
+          <span class="c-key mono">Office</span>
+          <div class="c-val text-dim">Montgomery Knight Building · Georgia Tech · Atlanta, GA</div>
         </div>
       </div>
+
+      <div class="cv-actions">
+        <a href="mailto:jackcorbin8@gmail.com" class="btn btn-primary">Send Email →</a>
+        <a href="/JohnathanCorbin-Resume.pdf" target="_blank" rel="noopener" class="btn">Open CV (PDF) ↗</a>
+        <a href="/JohnathanCorbin-Resume.pdf" download class="btn btn-subtle">Download PDF ↓</a>
+      </div>
     </section>
+
+    <nav class="next-strip" aria-label="Continue exploring">
+      <span class="next-strip-label">Continue exploring</span>
+      <div class="next-strip-links">
+        <a href="/research">Research &amp; Publications →</a>
+        <a href="/ai-grand-prix">AI Grand Prix &amp; Sulimo →</a>
+        <a href="/simulation">Interactive CBF Sandbox →</a>
+      </div>
+    </nav>
   </div>
 </BaseLayout>
 
 <script>
-  const tree = document.getElementById('skill-tree');
-  const expandBtn = document.getElementById('expand-all');
-  const collapseBtn = document.getElementById('collapse-all');
-
-  expandBtn?.addEventListener('click', () => {
-    tree?.querySelectorAll('details').forEach(d => { d.open = true; });
+  // Copy email button
+  const btn = document.getElementById('copy-email');
+  btn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
+      btn.textContent = 'copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1600);
+    } catch { btn.textContent = 'failed'; }
   });
 
-  collapseBtn?.addEventListener('click', () => {
-    tree?.querySelectorAll('details').forEach(d => { d.open = false; });
+  // Filterable career timeline with live ?track=... URL syncing
+  const validTracks = new Set(['all', 'research', 'industry', 'competitions', 'leadership', 'education']);
+  const pills = document.querySelectorAll<HTMLButtonElement>('.track-pill');
+  const yearGroups = document.querySelectorAll<HTMLElement>('.year-group');
+  const timelineEntries = document.querySelectorAll<HTMLElement>('.tl-entry');
+
+  function applyTrack(track: string, updateHistory = true) {
+    const activeTrack = validTracks.has(track) ? track : 'all';
+
+    pills.forEach(p => {
+      const isAct = p.dataset.track === activeTrack;
+      p.classList.toggle('active', isAct);
+      p.setAttribute('aria-pressed', String(isAct));
+    });
+
+    timelineEntries.forEach(entry => {
+      const match = activeTrack === 'all' || entry.dataset.track === activeTrack;
+      entry.hidden = !match;
+    });
+
+    yearGroups.forEach(group => {
+      const visible = group.querySelectorAll('.tl-entry:not([hidden])');
+      group.hidden = visible.length === 0;
+      visible.forEach((el, idx) => {
+        el.classList.toggle('is-last-visible', idx === visible.length - 1);
+      });
+    });
+
+    if (updateHistory) {
+      const url = new URL(window.location.href);
+      if (activeTrack === 'all') url.searchParams.delete('track');
+      else url.searchParams.set('track', activeTrack);
+      window.history.replaceState({}, '', url.toString());
+    }
+  }
+
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => applyTrack(pill.dataset.track || 'all', true));
   });
+
+  // Initialize from ?track= query parameter
+  const initialTrack = new URLSearchParams(window.location.search).get('track') || 'all';
+  applyTrack(initialTrack.toLowerCase(), false);
 </script>
 
 <style>
-  .timeline-entry {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
-    font-size: 0.88rem;
+  /* Per-track semantic palette (Light default + Dark mode override) */
+  :root {
+    --tr-research: #1d4ed8;
+    --tr-industry: #047857;
+    --tr-competitions: #b45309;
+    --tr-leadership: #be123c;
+    --tr-education: #6d28d9;
   }
 
-  .timeline-entry:first-child {
-    padding-top: 0.15rem;
+  :global(html[data-mode="dark"]) {
+    --tr-research: #60a5fa;
+    --tr-industry: #34d399;
+    --tr-competitions: #fbbf24;
+    --tr-leadership: #fb7185;
+    --tr-education: #a78bfa;
   }
 
-  .timeline-entry:last-child {
-    border-bottom: none;
-    padding-bottom: 0.15rem;
+  .bio-grid {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 2.25rem;
+    align-items: start;
   }
 
-  .timeline-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.35rem 1rem;
+  .bio-photo-wrap { margin: 0; }
+
+  .bio-photo {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    display: block;
+    box-shadow: var(--shadow-sm);
   }
 
-  .timeline-role {
-    font-weight: 700;
+  .bio-photo-wrap figcaption {
+    margin-top: 0.45rem;
+    font-size: 0.72rem;
+    text-align: center;
   }
 
-  .timeline-org {
-    font-size: 0.84rem;
-    color: var(--text);
-    margin-top: 0.15rem;
-  }
+  .lead-bio { font-size: 1.03rem; color: var(--text); }
 
-  .timeline-desc {
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    margin-top: 0.35rem;
-    margin-bottom: 0;
-  }
+  /* Career Timeline Header & Filter Bar */
+  .career-head { margin-bottom: 1.85rem; }
 
-  /* Responsive Interactive Skill Tree */
-  .skills-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+  .career-eyebrow {
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    border-bottom: 1px solid var(--panel-border);
-    padding-bottom: 0.5rem;
-    margin-bottom: 0.9rem;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--primary);
+    margin-bottom: 0.35rem;
   }
 
-  .skills-head h2 {
-    margin-bottom: 0;
-    border-bottom: none;
-    padding-bottom: 0;
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
   }
 
-  .tree-controls {
+  .career-head h2 { margin-bottom: 0.4rem; }
+  .career-sub { max-width: 680px; font-size: 0.92rem; margin-bottom: 1.15rem; }
+
+  .track-bar {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.45rem;
   }
 
-  .skill-tree {
-    font-size: 0.84rem;
-    line-height: 1.65;
-  }
-
-  .tree-hint {
+  .track-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
     color: var(--text-dim);
-    font-size: 0.78rem;
-    margin: 0 0 0.75rem 0;
-    font-style: italic;
-  }
-
-  .tree-root {
-    color: var(--amber);
-    font-weight: 700;
-    margin-bottom: 0.25rem;
-  }
-
-  .tree-category summary {
+    font-family: var(--font-body);
+    font-size: 0.83rem;
+    font-weight: 500;
+    padding: 0.38rem 0.78rem;
+    border-radius: 999px;
     cursor: pointer;
-    list-style: none;
-    display: flex;
-    align-items: baseline;
-    gap: 0.15rem;
-    padding: 0.12rem 0;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
   }
 
-  .tree-category summary::-webkit-details-marker {
-    display: none;
+  .track-pill:hover {
+    color: var(--text-strong);
+    border-color: var(--border-strong);
   }
 
-  .tree-dir {
-    color: var(--amber);
-    font-weight: 700;
-  }
-
-  .tree-count {
-    font-size: 0.74rem;
-    margin-left: 0.35rem;
-  }
-
-  .tree-category summary .tree-dir::before {
-    content: '▸ ';
-    font-size: 0.72em;
-  }
-
-  .tree-category[open] summary .tree-dir::before {
-    content: '▾ ';
-    font-size: 0.72em;
-  }
-
-  .tree-branch {
-    color: var(--primary);
-    user-select: none;
-    white-space: pre;
+  .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
     flex-shrink: 0;
   }
 
-  .tree-item {
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-    padding: 0.12rem 0;
+  .pill-count {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
-  .tree-file {
-    color: var(--text);
-    font-weight: 700;
-    white-space: nowrap;
+  .track-all.active {
+    color: var(--text-strong);
+    border-color: var(--text-strong);
+    background: var(--surface-muted);
+    font-weight: 600;
   }
 
-  .tree-leader {
-    flex: 1;
-    min-width: 1rem;
-    border-bottom: 1px dotted rgba(var(--primary-rgb), 0.28);
-    transform: translateY(-3px);
-  }
+  .track-research .pill-dot { background: var(--tr-research); }
+  .track-research.active { color: var(--tr-research); border-color: var(--tr-research); background: color-mix(in srgb, var(--tr-research) 11%, transparent); font-weight: 600; }
 
-  .tree-context {
-    color: var(--text-dim);
-    font-size: 0.78rem;
-    font-style: italic;
-    text-align: right;
-  }
+  .track-industry .pill-dot { background: var(--tr-industry); }
+  .track-industry.active { color: var(--tr-industry); border-color: var(--tr-industry); background: color-mix(in srgb, var(--tr-industry) 11%, transparent); font-weight: 600; }
 
-  /* ID Badge */
-  .id-badge-header {
-    color: var(--amber);
-    font-weight: 700;
-    font-size: 0.84rem;
-    letter-spacing: 0.1em;
-    margin-bottom: 1rem;
-    text-shadow: var(--glow-amber);
-  }
+  .track-competitions .pill-dot { background: var(--tr-competitions); }
+  .track-competitions.active { color: var(--tr-competitions); border-color: var(--tr-competitions); background: color-mix(in srgb, var(--tr-competitions) 11%, transparent); font-weight: 600; }
 
-  .id-badge-body {
-    display: flex;
-    gap: 1.5rem;
-    align-items: flex-start;
-  }
+  .track-leadership .pill-dot { background: var(--tr-leadership); }
+  .track-leadership.active { color: var(--tr-leadership); border-color: var(--tr-leadership); background: color-mix(in srgb, var(--tr-leadership) 11%, transparent); font-weight: 600; }
 
-  .id-badge-photo {
-    flex-shrink: 0;
-  }
+  .track-education .pill-dot { background: var(--tr-education); }
+  .track-education.active { color: var(--tr-education); border-color: var(--tr-education); background: color-mix(in srgb, var(--tr-education) 11%, transparent); font-weight: 600; }
 
-  .id-badge-photo img {
-    width: 145px;
-    height: 175px;
-    object-fit: cover;
-    border: 2px solid var(--green);
-    border-radius: 4px;
-    display: block;
-    box-shadow: 0 0 14px rgba(var(--primary-rgb), 0.18);
-  }
+  .track-pill.active .pill-count { color: currentColor; opacity: 0.85; }
 
-  .id-badge-info {
+  /* Two-Column Spine Timeline */
+  .career-timeline {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
-    font-size: 0.88rem;
-    min-width: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
   }
 
-  .id-row {
+  .year-group {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 0;
+  }
+
+  .year-group[hidden] { display: none; }
+
+  .year-col {
     display: flex;
+    align-items: flex-start;
+    padding-top: 0.15rem;
+    position: relative;
+  }
+
+  .year-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .year-tick {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    margin: 0.62rem 0 0 0.55rem;
+  }
+
+  .year-entries {
+    border-left: 1.5px solid var(--border);
+    padding-left: 1.65rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .year-group:last-of-type .year-entries { padding-bottom: 0.25rem; }
+
+  .tl-entry {
+    position: relative;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tl-entry[hidden] { display: none; }
+  .tl-entry.is-last-visible {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0.35rem;
+  }
+
+  .spine-node {
+    position: absolute;
+    left: -1.96rem;
+    top: 0.38rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .node-research { background: var(--tr-research); }
+  .node-industry { background: var(--tr-industry); }
+  .node-competitions { background: var(--tr-competitions); }
+  .node-leadership { background: var(--tr-leadership); }
+  .node-education { background: var(--tr-education); }
+
+  .tl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.55rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .tl-date {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tl-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.08rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    background: transparent;
+  }
+
+  .badge-research { color: var(--tr-research); background: color-mix(in srgb, var(--tr-research) 8%, transparent); }
+  .badge-industry { color: var(--tr-industry); background: color-mix(in srgb, var(--tr-industry) 8%, transparent); }
+  .badge-competitions { color: var(--tr-competitions); background: color-mix(in srgb, var(--tr-competitions) 8%, transparent); }
+  .badge-leadership { color: var(--tr-leadership); background: color-mix(in srgb, var(--tr-leadership) 8%, transparent); }
+  .badge-education { color: var(--tr-education); background: color-mix(in srgb, var(--tr-education) 8%, transparent); }
+
+  .tl-entry-body h3 {
+    font-size: 1.04rem;
+    margin-bottom: 0.12rem;
+    color: var(--text-strong);
+  }
+
+  .tl-org {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 0.42rem;
+  }
+
+  .tl-entry-body p {
+    font-size: 0.9rem;
+    line-height: 1.62;
+    margin-bottom: 0;
+  }
+
+  .tl-link {
+    display: inline-block;
+    margin-top: 0.48rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .honors-note {
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .honors-note strong {
+    font-size: 0.76rem;
+    color: var(--text-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 0.35rem;
+  }
+
+  /* Skills */
+  .skills-table { display: flex; flex-direction: column; }
+
+  .skill-row {
+    display: grid;
+    grid-template-columns: 195px 1fr;
+    gap: 1.25rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
     align-items: baseline;
   }
 
-  .id-key {
-    color: var(--amber);
-    font-weight: 700;
-    min-width: 60px;
-    text-align: right;
-    flex-shrink: 0;
+  .skill-row:first-child { padding-top: 0.1rem; }
+  .skill-row:last-child { border-bottom: none; }
+
+  .skill-group { font-weight: 600; color: var(--text-strong); font-size: 0.92rem; }
+  .skill-list { font-size: 0.9rem; line-height: 1.65; }
+
+  /* Contact & CV */
+  .contact-intro { max-width: 620px; margin-bottom: 1.25rem; }
+
+  .contact-list {
+    margin-bottom: 1.5rem;
+    border-top: 1px solid var(--border);
   }
 
-  .id-sep {
-    color: var(--text-dim);
+  .c-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+    font-size: 0.92rem;
   }
 
-  .cv-actions {
+  .c-key { font-size: 0.78rem; color: var(--text-muted); font-weight: 700; }
+
+  .c-val {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.65rem;
-    margin-top: 0.9rem;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
   }
 
-  @media (max-width: 768px) {
-    .id-badge-body {
-      flex-direction: column;
-      align-items: center;
-    }
+  .c-links { gap: 0.35rem 1.25rem; }
+  .cv-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
 
-    .id-badge-info {
-      width: 100%;
-    }
+  @media (max-width: 680px) {
+    .bio-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+    .bio-photo-wrap { max-width: 240px; }
 
-    .id-key {
-      text-align: left;
-      min-width: 56px;
-    }
+    .year-group { grid-template-columns: 1fr; }
+    .year-col { margin-bottom: 0.5rem; align-items: center; }
+    .year-tick { margin: 0 0 0 0.65rem; }
+    .year-entries { padding-left: 1.25rem; margin-left: 0.2rem; }
+    .spine-node { left: -1.56rem; }
 
-    .tree-item {
-      flex-wrap: wrap;
-      row-gap: 0.05rem;
-    }
-
-    .tree-leader {
-      display: none;
-    }
-
-    .tree-context {
-      width: 100%;
-      padding-left: 2.6rem;
-      text-align: left;
-      margin-bottom: 0.25rem;
-    }
+    .skill-row, .c-row { grid-template-columns: 1fr; gap: 0.25rem; }
   }
 </style>
