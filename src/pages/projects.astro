@@ -77,18 +77,19 @@ const filters = [
 
       <div class="projects-grid" id="projects-grid">
         <ProjectCard
-          title="Kamaji"
-          description="General-purpose, modular multi-agent simulation environment (Python & Julia Kamaji.jl) with pluggable dynamics, controllers, safety filters, allocation mechanisms, and HDF5 campaign logging — used in my PhD research for CBF safety allocation and 3D Urban Air Mobility (UAM) studies."
-          tags={["Python / Julia", "Multi-Agent", "Simulation", "CBF"]}
+          title="Kamaji (Kamaji.jl v1.0.0)"
+          description="General-purpose, modular multi-agent safety-critical control simulator built on a multi-threaded Julia core (ForwardDiff + order-4 Taylor-jet AD for HOCBFs, LP/QP admissible sets, YAML sweeps, HDF5 provenance) and Python visualization (simviz: Rerun, PyVista, Matplotlib). Extensible in ~20 lines across 6 pluggable interfaces — from 2D ground robots and marine ROVs to 3D SO(3) quadrotors and heterogeneous UAM fleets."
+          tags={["Julia", "HOCBF", "Multi-Agent", "Python / simviz"]}
           categories={["autonomy", "simulation"]}
           links={[
-            { label: "UAM Use Case", href: "/research#kamaji-uam" },
-            { label: "GitHub", href: "https://github.com/JCorbin406/Kamaji" },
-            { label: "Docs", href: "https://jcorbin406.github.io/Kamaji/" }
+            { label: "GitHub (Kamaji.jl)", href: "https://github.com/JCorbin406/Kamaji.jl" },
+            { label: "Docs", href: "https://jcorbin406.github.io/Kamaji.jl/" },
+            { label: "Examples & UAM", href: "/research#kamaji-uam" },
+            { label: "Legacy Python v0.x", href: "https://github.com/JCorbin406/Kamaji" }
           ]}
         >
-          <div slot="media" class="logo-stage">
-            <img src="/KamajiLogo.png" alt="Kamaji multi-agent simulator logo" />
+          <div slot="media" class="gif-stage">
+            <img src="/kamaji/heterogeneous_uam.gif" alt="Kamaji.jl v1.0.0 heterogeneous 3D UAM fleet simulation with 2 quadrotors, 2 fixed-wing eVTOLs, and ellipsoidal separation volumes" />
           </div>
         </ProjectCard>
 
@@ -316,6 +317,23 @@ const filters = [
     width: auto;
     height: auto;
     object-fit: contain;
+  }
+
+  .gif-stage {
+    width: 100%;
+    height: 100%;
+    background: #f5f6f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .gif-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
 
   .psf-stage {

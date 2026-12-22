@@ -15,6 +15,43 @@ const sulimoBib = `@software{sulimo2026,
   month   = dec,
   url     = {https://github.com/AIofSauron/sulimo}
 }`;
+
+const kamajiBib = `@software{corbin2026kamaji,
+  author  = {Corbin, Jack},
+  title   = {{Kamaji.jl: A Modular Multi-Agent Safety-Critical Control Simulation Environment}},
+  version = {1.0.0},
+  year    = {2026},
+  month   = dec,
+  license = {MIT},
+  url     = {https://github.com/JCorbin406/Kamaji.jl}
+}`;
+
+const kamajiExamples = [
+  {
+    id: 'uam',
+    label: 'Heterogeneous 3D UAM Fleet',
+    tag: 'Relative Degree 4',
+    src: '/kamaji/heterogeneous_uam.gif',
+    alt: 'Kamaji.jl Example 3: Heterogeneous 3D UAM fleet mixing 2 quadrotors and 2 fixed-wing aircraft with ellipsoidal separation volumes',
+    caption: 'Heterogeneous 3D UAM fleet mixing NASA Lift+Cruise fixed-wings, passenger quadrotors, and delivery aircraft under relative-degree-4 HOCBF ellipsoidal separation — 0 losses of separation.'
+  },
+  {
+    id: 'quad',
+    label: '3D Quadrotor No-Fly Zones',
+    tag: 'Rigid-Body SO(3)',
+    src: '/kamaji/quadrotor_nfz.gif',
+    alt: 'Kamaji.jl Example 2: 3D rigid-body SO(3) quadrotor weaving smoothly through cylindrical no-fly zones',
+    caption: '3D rigid-body SO(3) quadrotor navigating sequentially around three cylindrical no-fly zones via automatic-differentiated HOCBFs and LP/QP polytope safety filtering.'
+  },
+  {
+    id: 'planar',
+    label: '8-Robot 2D Antipodal Swap',
+    tag: 'Stage-2 Credit Allocation',
+    src: '/kamaji/planar_swap.gif',
+    alt: 'Kamaji.jl Example 1: 8-robot 2D antipodal swap with live pairwise clearance and Stage-2 avoidance credit allocation plots',
+    caption: '8-robot 2D planar antipodal swap showing strict pairwise clearance (d_safe = 0.16 m) alongside real-time Stage-2 cooperative credit allocation (c_i ∈ [0, 1]).'
+  },
+];
 ---
 
 <BaseLayout title="Research & Publications — Johnathan (Jack) Corbin">
@@ -52,7 +89,7 @@ const sulimoBib = `@software{sulimo2026,
             combining <strong>Control Barrier Functions (CBFs)</strong> with quadratic programs and auction
             mechanisms to distribute corrective control effort while respecting private agent preferences.
             Validated in custom 6-DOF simulations (~100 agents),
-            <a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener">Kamaji</a>,
+            <a href="https://github.com/JCorbin406/Kamaji.jl" target="_blank" rel="noopener">Kamaji.jl</a>,
             and hardware experiments.
           </p>
           <div class="theme-links">
@@ -136,23 +173,70 @@ const sulimoBib = `@software{sulimo2026,
           </figure>
         </div>
 
-        <!-- Urban Air Mobility (UAM) Use Case in Kamaji -->
+        <!-- Kamaji.jl v1.0.0 General-Purpose Multi-Agent Safety Simulator & UAM Use Case -->
         <div id="kamaji-uam" class="rv-subblock">
           <div class="rv-head">
-            <h3>Use Case · Urban Air Mobility (UAM) in Kamaji</h3>
-            <span class="mono text-muted">General-Purpose Multi-Agent Simulator · 3D HOCBF Showcase</span>
+            <h3>Kamaji.jl v1.0.0 · General-Purpose Multi-Agent Safety Simulator</h3>
+            <span class="mono text-muted">Julia Core (Order-4 AD HOCBFs) · Python simviz</span>
           </div>
           <p class="rv-intro text-dim">
-            <a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener"><strong>Kamaji</strong></a>
-            (Python &amp; Julia <code>Kamaji.jl</code>) is a general-purpose, modular multi-agent simulation
-            environment with pluggable dynamics, nominal controllers, safety filters, coordination mechanisms,
-            and YAML/HDF5 batch campaigns. As a flagship PhD use case, we configure Kamaji for heterogeneous
-            <strong>Urban Air Mobility (UAM)</strong> fleets — combining NASA 6-passenger Lift+Cruise eVTOLs,
-            quadrotors, and fixed-wing delivery drones (QBiT) under automatic-differentiated High-Order CBFs
-            (relative degree 4) with 3D ellipsoidal NMAC/sNMAC separation volumes.
+            <a href="https://github.com/JCorbin406/Kamaji.jl" target="_blank" rel="noopener"><strong>Kamaji.jl v1.0.0</strong></a>
+            is my domain-agnostic, modular multi-agent safety-critical control simulation environment — pairing a
+            multi-threaded <strong>Julia</strong> core (<code>ForwardDiff</code> + custom order-4 Taylor-jet automatic
+            differentiation for High-Order CBFs, dense LP/QP polytope admissible sets, declarative YAML parameter sweeps,
+            and single-file HDF5 provenance logging) with a <strong>Python</strong> visualization toolkit
+            (<code>simviz</code>: Rerun, PyVista, Matplotlib, h5py). Extensible in ~20 lines of Julia across
+            <strong>6 pluggable interfaces</strong> (dynamics, nominal controllers, safety barriers, safety filters,
+            credit-allocation mechanisms, and scenario generators), Kamaji spans 2D ground robots, marine ROVs,
+            3D rigid-body SO(3) quadrotors, and heterogeneous 3D Urban Air Mobility (UAM) fleets.
+            <span class="legacy-note">
+              Supersedes the archived <a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener">legacy Python v0.x prototype ↗</a>.
+            </span>
           </p>
 
-          <div class="rv-pair">
+          <div class="kamaji-links">
+            <a href="https://github.com/JCorbin406/Kamaji.jl" target="_blank" rel="noopener" class="btn btn-primary">GitHub: Kamaji.jl v1.0.0 ↗</a>
+            <a href="https://jcorbin406.github.io/Kamaji.jl/" target="_blank" rel="noopener" class="btn">Docs &amp; Tutorials ↗</a>
+          </div>
+
+          <!-- Interactive 3-Domain Kamaji.jl v1.0.0 Examples Switcher -->
+          <div class="kamaji-showcase card">
+            <div class="ks-bar">
+              <div class="ks-tabs" role="tablist" aria-label="Kamaji.jl v1.0.0 examples">
+                {kamajiExamples.map((ex, i) => (
+                  <button
+                    type="button"
+                    class:list={['ks-tab', { active: i === 0 }]}
+                    data-kex={ex.id}
+                    role="tab"
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                  >
+                    <span>{ex.label}</span>
+                    <span class="ks-tag mono">{ex.tag}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {kamajiExamples.map((ex, i) => (
+              <figure class="ks-pane" data-kpane={ex.id} hidden={i !== 0}>
+                <button
+                  type="button"
+                  class="rv-zoom-btn rv-paper-bg ks-zoom"
+                  data-src={ex.src}
+                  data-caption={ex.caption}
+                  aria-label={`Enlarge ${ex.label}`}
+                >
+                  <img src={ex.src} alt={ex.alt} loading={i === 0 ? 'eager' : 'lazy'} />
+                </button>
+                <figcaption class="text-dim">
+                  <strong>{ex.label}:</strong> {ex.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <div class="rv-pair rv-uam-deep">
             <figure class="rv-card card">
               <div class="rv-video-wrap">
                 <video
@@ -167,10 +251,10 @@ const sulimoBib = `@software{sulimo2026,
                 ></video>
               </div>
               <figcaption class="text-dim">
-                <strong>3D Heterogeneous UAM Avoidance in Kamaji (4× Real Time):</strong> Four distinct aircraft
-                classes — NASA Lift+Cruise eVTOL (blue), NASA 6-passenger quadrotor (purple), Delivery QBiT wing
-                (amber), and Delivery quadrotor (green) — converging simultaneously under our relative-degree-4
-                HOCBF safety filter with zero NMAC/sNMAC violations (<code>min h = +1.38</code>).
+                <strong>Featured Use Case · 3D Heterogeneous UAM Avoidance (4× Real Time):</strong> NASA
+                Lift+Cruise eVTOL (blue), NASA 6-passenger quadrotor (purple), Delivery QBiT wing (amber),
+                and Delivery quadrotor (green) converging under Kamaji.jl's relative-degree-4 HOCBF safety
+                filter with zero NMAC/sNMAC violations (<code>min h = +1.38</code>).
               </figcaption>
             </figure>
 
@@ -180,11 +264,11 @@ const sulimoBib = `@software{sulimo2026,
                 class="rv-zoom-btn"
                 data-src="/research/kamaji-uam-3d-still.jpg"
                 data-caption="Peak 3D avoidance snapshot (t = 26.8 s) in Kamaji.jl showing all four aircraft trajectories, dashed straight-line nominal paths, and translucent 3D NMAC / sNMAC separation ellipsoids. The NASA Lift+Cruise climbs 36 m and banks around the NASA quadrotor and QBiT while maintaining strict forward invariance."
-                aria-label="Enlarge 3D UAM avoidance still in Kamaji"
+                aria-label="Enlarge 3D UAM avoidance still in Kamaji.jl"
               >
                 <img
                   src="/research/kamaji-uam-3d-still.jpg"
-                  alt="3D Urban Air Mobility multi-aircraft simulation in Kamaji showing glowing NMAC and sNMAC separation bubbles, curved 3D trajectory ribbons, and dashed nominal paths"
+                  alt="3D Urban Air Mobility multi-aircraft simulation in Kamaji.jl showing glowing NMAC and sNMAC separation bubbles, curved 3D trajectory ribbons, and dashed nominal paths"
                   loading="lazy"
                 />
               </button>
@@ -256,23 +340,24 @@ const sulimoBib = `@software{sulimo2026,
 
         <div class="oss-card card card-hover">
           <div class="oss-top">
-            <h3><a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener">Kamaji ↗</a></h3>
-            <span class="tag">Multi-Agent Sim</span>
+            <h3><a href="https://github.com/JCorbin406/Kamaji.jl" target="_blank" rel="noopener">Kamaji.jl v1.0.0 ↗</a></h3>
+            <span class="pill-accent">v1.0.0 · Julia</span>
           </div>
           <p class="text-dim">
-            General-purpose, modular multi-agent simulation environment (Python &amp; Julia <code>Kamaji.jl</code>)
-            with pluggable dynamics, controllers, safety filters, allocation mechanisms, and HDF5 campaign logging —
-            applied in my PhD to CBF safety allocation and 3D Urban Air Mobility (UAM) fleets.
+            General-purpose, modular multi-agent safety-critical control simulator: multi-threaded Julia core
+            (order-4 Taylor-jet AD HOCBFs, LP/QP admissible sets, YAML sweeps, HDF5 provenance) + Python
+            <code>simviz</code> (Rerun, PyVista, Matplotlib). Extensible in ~20 lines across 6 pluggable interfaces.
           </p>
           <div class="oss-tags">
-            <span class="tag">Python / Julia</span>
-            <span class="tag">Multi-Agent</span>
-            <span class="tag">CBF / Controls</span>
+            <span class="tag">Julia</span>
+            <span class="tag">HOCBF / AD</span>
+            <span class="tag">Python simviz</span>
           </div>
           <div class="oss-foot">
-            <a href="#kamaji-uam">UAM Use Case ↑</a>
-            <a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener">GitHub ↗</a>
-            <a href="https://jcorbin406.github.io/Kamaji/" target="_blank" rel="noopener">Docs ↗</a>
+            <a href="#kamaji-uam">Examples ↑</a>
+            <a href="https://jcorbin406.github.io/Kamaji.jl/" target="_blank" rel="noopener">Docs ↗</a>
+            <a href="https://github.com/JCorbin406/Kamaji" target="_blank" rel="noopener" class="legacy-link">Python v0.x ↗</a>
+            <button type="button" class="copy-btn oss-copy-btn" data-copy={kamajiBib}>copy BibTeX</button>
           </div>
         </div>
 
@@ -379,6 +464,24 @@ const sulimoBib = `@software{sulimo2026,
         btn.classList.add('copied');
         setTimeout(() => { btn.textContent = 'copy BibTeX'; btn.classList.remove('copied'); }, 1600);
       } catch { btn.textContent = 'failed'; }
+    });
+  });
+
+  // Kamaji.jl 3-domain examples switcher
+  const kTabs = document.querySelectorAll<HTMLButtonElement>('.ks-tab');
+  const kPanes = document.querySelectorAll<HTMLElement>('.ks-pane');
+
+  kTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset.kex;
+      kTabs.forEach(t => {
+        const act = t.dataset.kex === id;
+        t.classList.toggle('active', act);
+        t.setAttribute('aria-selected', String(act));
+      });
+      kPanes.forEach(p => {
+        p.hidden = p.dataset.kpane !== id;
+      });
     });
   });
 
@@ -524,8 +627,104 @@ const sulimoBib = `@software{sulimo2026,
   .rv-intro {
     font-size: 0.91rem;
     line-height: 1.65;
-    margin-bottom: 1.1rem;
-    max-width: 860px;
+    margin-bottom: 1rem;
+    max-width: 880px;
+  }
+
+  .legacy-note {
+    display: inline-block;
+    margin-left: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .kamaji-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .kamaji-showcase {
+    overflow: hidden;
+    margin-bottom: 1.15rem;
+  }
+
+  .ks-bar {
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+
+  .ks-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .ks-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+    padding: 0.55rem 0.78rem;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+
+  .ks-tab:hover {
+    color: var(--text-strong);
+    border-color: var(--border-strong);
+  }
+
+  .ks-tab.active {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.08);
+  }
+
+  .ks-tag {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .ks-tab.active .ks-tag { color: var(--primary); opacity: 0.85; }
+
+  .ks-pane { margin: 0; }
+  .ks-pane[hidden] { display: none; }
+
+  .ks-zoom {
+    max-height: 460px;
+    padding: 0.5rem;
+  }
+
+  .ks-zoom img {
+    width: 100%;
+    max-height: 440px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .ks-pane figcaption {
+    padding: 0.85rem 1.05rem;
+    font-size: 0.85rem;
+    line-height: 1.56;
+    border-top: 1px solid var(--border);
+  }
+
+  .legacy-link {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 500;
   }
 
   .rv-video-wrap {
@@ -686,7 +885,7 @@ const sulimoBib = `@software{sulimo2026,
   .oss-foot .copy-btn { margin-left: auto; }
 
   @media (max-width: 760px) {
-    .themes-grid, .rv-pair { grid-template-columns: 1fr; }
+    .themes-grid, .rv-pair, .ks-tabs { grid-template-columns: 1fr; }
     .view-tabs {
       flex-wrap: nowrap;
       overflow-x: auto;
